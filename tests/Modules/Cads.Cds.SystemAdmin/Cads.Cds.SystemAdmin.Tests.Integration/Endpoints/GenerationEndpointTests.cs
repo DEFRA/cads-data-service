@@ -11,7 +11,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 {
     private HttpClient _httpClient => apiContainerFixture.CreateBasicClient();
 
-    private static readonly string[] BulkColumnHeaders =
+    private static readonly string[] LocationBulkColumnHeaders =
     [
         "RECORD_TYPE", "RECORD_COUNT", "LOC_RECEIVE_PPAF_FLAG", "LOC_ID", "LOC_SLT_ID",
         "LOC_LTY_ID", "LOC_CTY_ID", "LOC_RECEIVE_LABELS_FLAG", "LOC_EFFECTIVE_FROM", "LOC_EFFECTIVE_TO",
@@ -21,7 +21,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         "LOC_VERSION"
     ];
 
-    private static readonly string[] UpdateColumnHeaders =
+    private static readonly string[] LocationUpdateColumnHeaders =
     [
         "RECORD_TYPE", "RECORD_COUNT", "LOC_RECEIVE_PPAF_FLAG", "LOC_ID", "LOC_SLT_ID",
         "LOC_LTY_ID", "LOC_CTY_ID", "LOC_RECEIVE_LABELS_FLAG", "LOC_EFFECTIVE_FROM", "LOC_EFFECTIVE_TO",
@@ -37,7 +37,8 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         var request = new CreateGenerationRequest
         {
             Scenario = "ct_location_bulk_scenario",
-            RowCount = 10
+            RowCount = 10,
+            BatchId = 123
         };
 
         var response = await GenerationTestClient.CreateAsync(
@@ -55,6 +56,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         dto.FileName.Should().NotBeNullOrEmpty();
         dto.FileName.Should().Contain("CT_LOCATIONS");
         dto.FileName.Should().Contain("BULK");
+        dto.FileName.Should().Contain("_00123_");
         dto.GroupKey.Should().NotBeNullOrEmpty();
         dto.GroupKey.Should().Contain("CT_LOCATIONS");
         dto.GroupKey.Should().Contain("BULK");
@@ -78,7 +80,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         data.Should().NotBeNullOrEmpty();
         data.Count().Should().Be(10);
 
-        AssertColumnHeaders(columnHeader, content[2], BulkColumnHeaders);
+        AssertColumnHeaders(columnHeader, content[2], LocationBulkColumnHeaders);
 
         var footer = content[12];
         footer.Should().NotBeNullOrEmpty();
@@ -107,6 +109,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         var request = new CreateGenerationRequest
         {
             Scenario = "ct_location_update_scenario",
+            BatchId = 1,
             BusinessKeys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         };
 
@@ -150,7 +153,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         data.Should().NotBeNullOrEmpty();
         data.Count().Should().Be(10);
 
-        AssertColumnHeaders(columnHeader, content[2], UpdateColumnHeaders);
+        AssertColumnHeaders(columnHeader, content[2], LocationUpdateColumnHeaders);
 
         var footer = content[12];
         footer.Should().NotBeNullOrEmpty();
@@ -163,6 +166,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         var request = new CreateGenerationRequest
         {
             Scenario = "ct_location_update_scenario",
+            BatchId = 1,
             BusinessKeys = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
         };
 
@@ -206,7 +210,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         data.Should().NotBeNullOrEmpty();
         data.Count().Should().Be(10);
 
-        AssertColumnHeaders(columnHeader, content[2], UpdateColumnHeaders);
+        AssertColumnHeaders(columnHeader, content[2], LocationUpdateColumnHeaders);
 
         var footer = content[12];
         footer.Should().NotBeNullOrEmpty();

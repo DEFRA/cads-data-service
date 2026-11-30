@@ -62,11 +62,6 @@ public abstract class GenerationScenario<T>(string name,
         */
         var seed = Random.Shared.Next();
         var rows = contentGenerator.Generate(request, seed);
-
-        var fileBatchId = Random.Shared
-            .Next(CtsmFilenameGenerator.MinBatchId, CtsmFilenameGenerator.MaxBatchId + 1)
-            .ToString("D5", CultureInfo.InvariantCulture);
-
         var fileCreatedDateTime = DateTime.UtcNow;
         var fileName = fileNameGenerator.Create(
             new CreateFileNameCommand
@@ -74,7 +69,7 @@ public abstract class GenerationScenario<T>(string name,
                 App = CtsmFilenameGenerator.App,
                 Env = CtsmFilenameGenerator.Env,
                 Type = ImportActionType,
-                BatchId = fileBatchId,
+                BatchId = request.BatchId.ToString("D5", CultureInfo.InvariantCulture),
                 TableName = TableName,
                 Timestamp = fileCreatedDateTime
             });
