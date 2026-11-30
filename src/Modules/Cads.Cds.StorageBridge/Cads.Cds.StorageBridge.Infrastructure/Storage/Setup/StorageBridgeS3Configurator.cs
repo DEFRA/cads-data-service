@@ -20,11 +20,21 @@ public class StorageBridgeS3Configurator(StorageBridgeStorageConfiguration confi
             _config.CadsInternal.HealthcheckEnabled,
             amazonConfig);
 
-        factory.AddClientWithCredentials<CadsExternalClient>(
-            _config.CadsExternal.BucketName,
-            _config.CadsExternal.HealthcheckEnabled,
-            _config.CadsExternal.AccessKeySecretName,
-            _config.CadsExternal.SecretKeySecretName,
-            amazonConfig);
+        if (_config.CadsExternal.UseIamAuthentication)
+        {
+            factory.AddClient<CadsExternalClient>(
+                _config.CadsExternal.BucketName,
+                _config.CadsExternal.HealthcheckEnabled,
+                amazonConfig);
+        }
+        else
+        {
+            factory.AddClientWithCredentials<CadsExternalClient>(
+                _config.CadsExternal.BucketName,
+                _config.CadsExternal.HealthcheckEnabled,
+                _config.CadsExternal.AccessKeySecretName,
+                _config.CadsExternal.SecretKeySecretName,
+                amazonConfig);
+        }
     }
 }
