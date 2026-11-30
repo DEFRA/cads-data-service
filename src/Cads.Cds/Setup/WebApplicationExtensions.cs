@@ -47,6 +47,11 @@ public static class WebApplicationExtensions
             .WithDocumentPerVersion()
             .AllowAnonymous();
 
+        // The CDP API Gateway /documentation for our this service
+        _ = app.MapOpenApi("/documentation")
+            .WithDocumentPerVersion()
+            .AllowAnonymous(); // must allow unauthenticated
+
         app.UseAuthentication();
         app.UseAuthorization();
 
