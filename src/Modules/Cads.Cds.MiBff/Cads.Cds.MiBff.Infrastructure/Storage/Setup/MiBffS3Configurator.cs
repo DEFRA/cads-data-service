@@ -18,11 +18,21 @@ public class MiBffS3Configurator(MiBffStorageConfiguration config) : IConfigureS
             config.CadsInternal.HealthcheckEnabled,
             amazonConfig);
 
-        factory.AddClientWithCredentials<CadsMiReportStorageClient>(
-            config.CadsMiReports.BucketName,
-            config.CadsMiReports.HealthcheckEnabled,
-            config.CadsMiReports.AccessKeySecretName,
-            config.CadsMiReports.SecretKeySecretName,
-            amazonConfig);
+        if (config.CadsMiReports.UseIamAuthentication)
+        {
+            factory.AddClient<CadsMiReportStorageClient>(
+                config.CadsMiReports.BucketName,
+                config.CadsMiReports.HealthcheckEnabled,
+                amazonConfig);
+        }
+        else
+        {
+            factory.AddClientWithCredentials<CadsMiReportStorageClient>(
+                config.CadsMiReports.BucketName,
+                config.CadsMiReports.HealthcheckEnabled,
+                config.CadsMiReports.AccessKeySecretName,
+                config.CadsMiReports.SecretKeySecretName,
+                amazonConfig);
+        }
     }
 }
