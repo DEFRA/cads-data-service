@@ -40,6 +40,15 @@ Objectives:
 - AWS (LocalStack for local development)
 - Docker & Docker Compose
 
+### MI report jobs
+
+`Modules:MiBff:EnableReporting` defaults to `true`. Set it to `false` (or set
+`Modules__MiBff__EnableReporting=false` as an environment variable) before starting
+the application in environments without the reporting buckets. This disables the
+report job endpoints, workers, queue and MiBff S3 client and health-check setup.
+Existing synchronous report endpoints remain available. Restart the application
+after changing the setting.
+
 ## Prerequisites
 
 - **.NET 10 SDK** - [Download](https://dotnet.microsoft.com/download/dotnet/10.0)

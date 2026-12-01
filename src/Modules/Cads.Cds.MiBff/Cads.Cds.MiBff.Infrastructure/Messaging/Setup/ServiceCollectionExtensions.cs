@@ -22,8 +22,13 @@ namespace Cads.Cds.MiBff.Infrastructure.Messaging.Setup;
 
 public static class ServiceCollectionExtensions
 {
-    public static void AddMiBffMessaging(this IServiceCollection services, IConfiguration configuration)
+    public static void AddMiBffMessaging(this IServiceCollection services, IConfiguration configuration, bool enableReporting = true)
     {
+        services.AddMessageSerializers();
+
+        if (!enableReporting)
+            return;
+
         services.AddQueuePublishers(configuration.GetSection(ModuleConfigurationSection.QueuesSectionName));
 
         services.AddQueueConsumers(configuration.GetSection(ModuleConfigurationSection.QueuesSectionName));
@@ -38,8 +43,6 @@ public static class ServiceCollectionExtensions
         services.AddOutboxDispatcher();
 
         services.AddMessageHandlers();
-
-        services.AddMessageSerializers();
 
         services.AddMessageConsumers();
     }

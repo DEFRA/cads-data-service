@@ -7,13 +7,13 @@ namespace Cads.Cds.MiBff.Infrastructure.Setup;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddMiBffInfrastructureLayer(this IServiceCollection services)
+    public static IServiceCollection AddMiBffInfrastructureLayer(this IServiceCollection services, bool enableReporting = true)
     {
         services.ConfigureMiBffPersistence();
 
         services.ConfigureMiAuthorisation();
 
-        services.ConfigureMiBffReportJobProcessing();
+        services.ConfigureMiBffReportJobProcessing(enableReporting);
 
         return services;
     }
