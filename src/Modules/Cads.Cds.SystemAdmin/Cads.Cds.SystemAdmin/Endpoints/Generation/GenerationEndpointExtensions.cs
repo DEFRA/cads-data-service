@@ -54,6 +54,7 @@ public static class GenerationEndpointExtensions
         {
             Scenario = request.Scenario,
             RowCount = request.RowCount,
+            BatchId = request.BatchId,
             BusinessKeys = request.BusinessKeys,
             AudType = request.AudType,
         };
