@@ -27,7 +27,10 @@ public static class ServiceCollectionExtensions
         services.AddMessageSerializers();
 
         if (!enableReporting)
+        {
+            // If reporting is disabled, we don't register any messaging services related to reporting.
             return;
+        }
 
         services.AddQueuePublishers(configuration.GetSection(ModuleConfigurationSection.QueuesSectionName));
 
