@@ -505,6 +505,10 @@ http://localhost:5555/openapi/v2.json
 
 To access the interactive API reference for testing each endpoint, simply navigate to http://localhost:5555/scalar.
 
+**CDP API Gateway documentation** 
+CDP API Gateway forwards its default `/documentation/` entry to this route:
+http://localhost:5555/documentation
+
 ### Testing
 
 A guide for the testing standards can be [found here](https://eaflood.atlassian.net/wiki/spaces/LDD/pages/6435308220/Backend+development+testing+baseline).
