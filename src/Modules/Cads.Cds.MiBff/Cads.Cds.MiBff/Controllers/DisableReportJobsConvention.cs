@@ -16,7 +16,7 @@ public class DisableReportJobsConvention : IApplicationModelConvention
             or nameof(ReportsController.GetReportJobStatus)
             or nameof(ReportsController.GetReportJobFile)).ToArray();
 
-        foreach (var action in actions ?? Array.Empty<ActionModel>())
+        foreach (var action in actions)
         {
             controller.Actions.Remove(action);
         }
