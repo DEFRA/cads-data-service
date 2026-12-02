@@ -98,7 +98,7 @@ public class ContentGeneratorTests
         var fileNameGenerator = new Mock<IFileNameGenerator>();
         fileNameGenerator
             .Setup(generator => generator.Create(It.IsAny<CreateFileNameCommand>()))
-            .Returns("CTSM_CADS_PROD_BULK_00003_004_CT_LOCATION_2026-08-23-092214.CSV");
+            .Returns("CTSM_CADS_PROD_BULK_00123_004_CT_LOCATION_2026-08-23-092214.CSV");
 
         IReadOnlyList<IReadOnlyDictionary<string, object?>>? renderedRows = null;
         var fileAssembler = new Mock<IFileAssembler>();
@@ -115,10 +115,12 @@ public class ContentGeneratorTests
         var result = await scenario.ExecuteAsync(new CreateGenerationRequestDto
         {
             Scenario = scenario.Name,
-            RowCount = 1
+            RowCount = 1,
+            BatchId = 123
         }, TestContext.Current.CancellationToken);
 
-        Assert.Equal("CTSM_CADS_PROD_BULK_00003_004_CT_LOCATION_2026-08-23-092214.CSV", result.FileName);
+        Assert.Equal("CTSM_CADS_PROD_BULK_00123_004_CT_LOCATION_2026-08-23-092214.CSV", result.FileName);
+        fileNameGenerator.Verify(generator => generator.Create(It.Is<CreateFileNameCommand>(command => command.BatchId == "00123")), Times.Once);
         var row = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<IReadOnlyDictionary<string, object?>>>(renderedRows));
         var keys = row.Keys.ToArray();
 

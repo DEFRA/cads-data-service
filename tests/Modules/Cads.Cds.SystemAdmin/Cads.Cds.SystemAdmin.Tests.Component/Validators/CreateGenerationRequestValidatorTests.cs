@@ -14,6 +14,7 @@ public class CreateGenerationRequestValidatorTests
         var request = new CreateGenerationRequest
         {
             Scenario = "test-scenario",
+            BatchId = 1,
             BusinessKeys = [1m]
         };
 
@@ -28,6 +29,7 @@ public class CreateGenerationRequestValidatorTests
         var request = new CreateGenerationRequest
         {
             Scenario = "test-scenario",
+            BatchId = 1,
             RowCount = 1
         };
 
@@ -79,5 +81,23 @@ public class CreateGenerationRequestValidatorTests
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(error => error.PropertyName == "RowCount");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100000)]
+    public void GivenBatchIdOutsideSupportedRange_WhenValidated_ShouldBeInvalid(int batchId)
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            RowCount = 1,
+            BatchId = batchId
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(error => error.PropertyName == "BatchId");
     }
 }

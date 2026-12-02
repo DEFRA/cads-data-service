@@ -1,3 +1,4 @@
+using Cads.Cds.BuildingBlocks.Application.Imports.Utilities;
 using Cads.Cds.SystemAdmin.Endpoints.Generation.Requests;
 using FluentValidation;
 
@@ -20,6 +21,10 @@ public sealed class CreateGenerationRequestValidator
             .GreaterThan(0)
             .When(x => x.RowCount.HasValue)
             .WithMessage("Row count must be greater than zero.");
+
+        RuleFor(x => x.BatchId)
+            .InclusiveBetween(CtsmFilenameGenerator.MinBatchId, CtsmFilenameGenerator.MaxBatchId)
+            .WithMessage($"Batch ID must be between {CtsmFilenameGenerator.MinBatchId} and {CtsmFilenameGenerator.MaxBatchId}.");
 
         RuleFor(x => x.BusinessKeys)
             .NotEmpty()
