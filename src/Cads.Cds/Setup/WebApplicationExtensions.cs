@@ -43,9 +43,17 @@ public static class WebApplicationExtensions
         app.UseCorrelationId();
         app.UseMiddleware<ApiResponseMiddleware>();
 
-        _ = app.MapOpenApi("/openapi/{documentName}.json")
-            .WithDocumentPerVersion()
+        // Supporting API documentation for the CDP API Gateway /documentation
+        // The bare path shows links to the available versions and the versioned paths serve each OpenAPI document.
+        _ = app.MapGet(DocumentationEndpoint.Route, DocumentationEndpoint.GetIndex)
             .AllowAnonymous();
+
+        foreach (var format in new[] { "json", "yaml" })
+        {
+            _ = app.MapOpenApi($"{DocumentationEndpoint.Route}/{{documentName}}.{format}")
+                .WithDocumentPerVersion()
+                .AllowAnonymous();
+        }
 
         app.UseAuthentication();
         app.UseAuthorization();
@@ -98,7 +106,7 @@ public static class WebApplicationExtensions
                 {
                     options.AddDocument(
                         description,
-                        $"/openapi/{description}.json");
+                        $"{DocumentationEndpoint.Route}/{description}.json");
                 }
             }).AllowAnonymous();
         }
