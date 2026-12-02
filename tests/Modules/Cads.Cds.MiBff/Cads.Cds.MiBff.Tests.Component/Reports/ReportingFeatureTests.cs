@@ -138,11 +138,8 @@ public class ReportingFeatureTests
         var root = $"/api/v1/bff/mi/reports/{TestReportKeyConstants.GbCattleDeathsReportKey}";
         using var listResponse = await client.GetAsync("/api/v1/bff/mi/reports", TestContext.Current.CancellationToken);
         using var permissionsResponse = await client.GetAsync($"{root}/permissions", TestContext.Current.CancellationToken);
-        using var reportResponse = await client.PostAsync(
-            root, new StringContent("null", System.Text.Encoding.UTF8, "application/json"), TestContext.Current.CancellationToken);
 
         listResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         permissionsResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        reportResponse.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }

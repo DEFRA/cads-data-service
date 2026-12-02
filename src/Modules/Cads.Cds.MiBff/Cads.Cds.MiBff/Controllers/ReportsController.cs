@@ -57,35 +57,6 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
     }
 
     [Authorize(Policy = "ReportAccess")]
-    [HttpPost("{reportKey}")]
-    [ProducesResponseType(typeof(OkObjectResult), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetReport([FromRoute] string reportKey, CancellationToken cancellationToken)
-    {
-        var (Handler, RequestType) = _reportRegistry.Resolve(reportKey, HttpContext.RequestServices);
-
-        var request = await DeserialiseReportRequest(RequestType, cancellationToken);
-
-        if (request is null)
-            return BadRequest("Invalid request payload");
-
-        request.ReportKey = reportKey;
-
-        var query = Handler.BuildUntypedQuery(request);
-
-        var result = await _mediator.Send(query, cancellationToken);
-
-        return result switch
-        {
-            FileReportResult file => this.XlsxFile(file),
-            JsonReportResult json => Ok(json.Payload),
-            _ => BadRequest("Unknown report result type")
-        };
-    }
-
-    [Authorize(Policy = "ReportAccess")]
     [HttpPost("{reportKey}/jobs")]
     [ProducesResponseType(typeof(CreateReportJobResultDto), StatusCodes.Status202Accepted)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
