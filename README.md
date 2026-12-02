@@ -26,13 +26,12 @@ The CDS will provide a single data system and reporting service bringing togethe
 
 Objectives:
 
-- Integrate and standardise animal data across species and sources
-- Improve timeliness and accuracy of traceability data
-- Enable secure, governed data access for analytics and policy use
-- Support transition to nation-specific multi-species traceability regimes
+ - Integrate and standardise animal data across species and sources
+ - Improve timeliness and accuracy of traceability data
+ - Enable secure, governed data access for analytics and policy use
+ - Support transition to nation-specific multi-species traceability regimes
 
 **Technology Stack:**
-
 - .NET 10
 - ASP.NET Core
 - PostgreSQL
@@ -118,7 +117,7 @@ Objectives:
 
 /tests
   Cads.Cds.Tests.Unit
-
+  
   /BuildingBlocks
     Cads.Cds.BuildingBlocks.Core.Tests.Unit
     Cads.Cds.BuildingBlocks.Application.Tests.Unit
@@ -178,18 +177,17 @@ The composition root of the Modular Monalithic Service.
 
 This is responsible for:
 
-- how the application starts
-- middleware
-- configuration
-- logging
-- dependency injection & wiring up the modules
+ - how the application starts
+ - middleware
+ - configuration
+ - logging
+ - dependency injection & wiring up the modules
 
 #### ApiSurface (Shared Contracts)
 
 A **shared contract layer** used across all modules.
 
 Contains:
-
 - DTOs
 - API request/response models
 - Event contracts
@@ -219,7 +217,6 @@ Each module is fully isolated and independently testable.
 #### Database
 
 Contains:
-
 - Liquibase changelogs
 - SQL scripts
 - Seed data
@@ -240,35 +237,30 @@ This structure ensures clarity, isolation, and high coverage.
 ## Authentication
 
 ### API Key
-
 Used for internal service‑to‑service calls.
 
 ### AWS STS
-
 Used for internal service‑to‑service calls.
 
 Settings (`AuthenticationConfiguration:AwsSts`), set per environment in `cdp-app-config` (locally in `docker-compose.override.yml`):
 
-| Setting                | Meaning                                                              |
-| ---------------------- | -------------------------------------------------------------------- |
-| `Enabled`              | Feature flag for the scheme                                          |
-| `Audience`             | This service's own identity; tokens for another service are rejected |
-| `TrustedOrgId`         | AWS Organization ID the caller must belong to                        |
-| `Environment`          | Must match the caller's `principal_tags.Environment`                 |
-| `RequireHttpsMetadata` | `false` only for a local http mock                                   |
+| Setting | Meaning |
+|---|---|
+| `Enabled` | Feature flag for the scheme |
+| `Audience` | This service's own identity; tokens for another service are rejected |
+| `TrustedOrgId` | AWS Organization ID the caller must belong to |
+| `Environment` | Must match the caller's `principal_tags.Environment` |
+| `RequireHttpsMetadata` | `false` only for a local http mock |
 
 Allowed callers and their scopes are listed in `Acl:StsClients`, keyed by the caller's `ServiceName`.
 
 ### Cognito
-
 Used for external user authentication (e.g., mobile/web).
 
 ### Azure AD
-
 Used for internal staff / enterprise users.
 
 ### Policies
-
 Different scheme support applies for different groups of endpoints.
 
 ## Getting Started
@@ -308,7 +300,7 @@ dotnet restore
 **Create a .env file in the backend root:**
 
 These values are used by the backend’s Docker Compose:
-
+   
 ```bash
 ENV=local
 POSTGRES_USER=postgres
@@ -354,7 +346,6 @@ It delegates infra to `cads-tools/harness/run-harness.sh`.
 ```
 
 Starts:
-
 - Postgres
 - Redis
 - LocalStack (S3, SQS)
@@ -368,7 +359,6 @@ Starts:
 ```
 
 Starts:
-
 - cads-data-service
 - pgAdmin
 - Liquibase migration
@@ -381,7 +371,6 @@ Starts:
 ```
 
 Starts:
-
 - cads-bridge
 
 **Start 'cads-mis' + shared infra**
@@ -405,19 +394,15 @@ Starts:
 **Stop everything**
 
 To stop everything without removing the postgresql data volume, use:
-
 ```
 ./platform/platform.sh down
 ```
-
 To remove the postgresql data volume and start with a clean slate, use the `--clean` flag.
-
 ```
 ./platform/platform.sh down --clean
 ```
 
 This stops:
-
 - cads-data-service
 - cads-bridge
 - cads-mis
@@ -476,7 +461,6 @@ http://localhost:3010
 http://localhost:16543
 
 Login for pgAdmin:
-
 - Email: pgadmin@pgadmin.com
 - Password: (value from .env)
 
@@ -498,10 +482,10 @@ Signs in through the browser using the authorization code flow and prints the to
 ./platform/get-token.ps1 -App admin     # cads-admin-frontend
 ```
 
-| App     | Client                      | Test user         | Default scopes                                                |
-| ------- | --------------------------- | ----------------- | ------------------------------------------------------------- |
-| `mis`   | `local-cads-mis`            | `mip-viewer-user` | `reports.read`                                                |
-| `admin` | `local-cads-admin-frontend` | `cads-admin-user` | `admin.db.execute`, `admin.s3.manager`, `admin.queue.manager` |
+| App     | Client                      | Test user         | Default scopes                                                                         |
+|---------|-----------------------------|-------------------|----------------------------------------------------------------------------------------|
+| `mis`   | `local-cads-mis`            | `mip-viewer-user` | `reports.read`                                                                         |
+| `admin` | `local-cads-admin-frontend` | `cads-admin-user` | `admin.db.execute`, `admin.s3.manager`, `admin.queue.manager`                          |
 
 Both use the password `password`. Use `-Scopes "openid profile email ..."` to override the scopes.
 Client details must match `oidc/config/clients.yml`.
@@ -510,14 +494,14 @@ Client details must match `oidc/config/clients.yml`.
 
 The CADS Data Services provides access to the OpenApi schema files directly or through an interactive web-based UI using [Scalar](https://scalar.com/products/api-references/integrations/aspnetcore/integration).
 
-Currently there are two defined schemas which are versioned as "v1" and "v2".
-They are served without authentication under `/documentation`. The CDP API Gateway forwards its default `/documentation/` entry to these routes, which is how the API appears in the CDP API directory.
+Currently there are two defined schemas which are versioned as "v1" and "v2". 
+To access the schema documentation directly:
 
-| Route                                              | Content                              |
-| -------------------------------------------------- | ------------------------------------ |
-| `/documentation`                                   | Web page with links to every version |
-| `/documentation/v1.json`, `/documentation/v1.yaml` | Version 1 OpenApi schema             |
-| `/documentation/v2.json`, `/documentation/v2.yaml` | Version 2 OpenApi schema             |
+**version 1**
+http://localhost:5555/openapi/v1.json
+
+**version 2**
+http://localhost:5555/openapi/v2.json
 
 To access the interactive API reference for testing each endpoint, simply navigate to http://localhost:5555/scalar.
 
@@ -573,7 +557,6 @@ Get-ChildItem -Directory -Recurse -Filter "coverage-report" | Remove-Item -Recur
 ## Development
 
 ### Database
-
 The database schema is managed using [Liquibase](https://www.liquibase.org/).
 The database schema is defined in the `changelog` directory with the various migrations defined in the `db.changelog.xml` file.
 When docker-compose is run, any outstanding migrations will be applied to the database automatically and the liquibase container will continue to run.
