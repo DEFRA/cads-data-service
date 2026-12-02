@@ -5,6 +5,7 @@ using Cads.Cds.BuildingBlocks.Infrastructure.Json;
 using Cads.Cds.Ingester.Application.Commands.AnimalMovements;
 using Cads.Cds.Ingester.Core.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
@@ -12,6 +13,7 @@ using System.Text.Json;
 namespace Cads.Cds.Ingester.Controllers.AnimalMovements.v1;
 
 [ApiController]
+[Tags("AnimalMovements")]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.DefaultPolicy)]
 [Route("api/v{version:apiVersion}/nation/{nation}/animal-movements")]
