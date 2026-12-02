@@ -15,7 +15,7 @@ public class DisableReportJobsConvention : IApplicationModelConvention
 
         foreach (var action in actions ?? Array.Empty<ActionModel>())
         {
-            controller?.Actions.Remove(action);
+            controller.Actions.Remove(action);
         }
     }
 }

@@ -6,8 +6,8 @@ namespace Cads.Cds.MiBff.Application.Reports.Routing;
 
 public class ReportKeyModelRegistry : IReportKeyModelRegistry
 {
-    private static readonly IReadOnlyDictionary<string, Type> ModelTypesByReportKey =
-        new Dictionary<string, Type>(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Type> ModelTypesByReportKey =
+        new(StringComparer.Ordinal)
         {
             [GetGbCattleDeathsQuery.ExpectedKey] = typeof(MiDeathSummary),
             [GetGbCattleRegistrationsQuery.ExpectedKey] = typeof(MiBirthSummary),
