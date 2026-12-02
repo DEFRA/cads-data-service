@@ -14,7 +14,9 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(Channel.CreateUnbounded<ProcessReportJobDto>(new UnboundedChannelOptions { SingleReader = false }));
 
         if (enableReporting)
+        {
             services.AddHostedService<ReportJobBackgroundService>();
+        }
 
         services.AddTransient<IJobEnqueuer<ProcessReportJobDto>, JobEnqueuer<ProcessReportJobDto>>();
 
