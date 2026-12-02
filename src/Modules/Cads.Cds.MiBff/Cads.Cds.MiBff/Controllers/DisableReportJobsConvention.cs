@@ -8,7 +8,7 @@ public class DisableReportJobsConvention : IApplicationModelConvention
     {
         var controller = application.Controllers.FirstOrDefault(c => c.ControllerType.AsType() == typeof(ReportsController));
 
-        var actions = controller?.Actions.Where(a => 
+        var actions = controller?.Actions.Where(a =>
             a.ActionName is nameof(ReportsController.RequestReport)
             or nameof(ReportsController.GetReportJobStatus)
             or nameof(ReportsController.GetReportJobFile)).ToArray();
