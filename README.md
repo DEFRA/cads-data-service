@@ -513,14 +513,14 @@ Client details must match `oidc/config/clients.yml`.
 
 The CADS Data Services provides access to the OpenApi schema files directly or through an interactive web-based UI using [Scalar](https://scalar.com/products/api-references/integrations/aspnetcore/integration).
 
-Currently there are two defined schemas which are versioned as "v1" and "v2". 
-To access the schema documentation directly:
+Currently there are two defined schemas which are versioned as "v1" and "v2".
+They are served without authentication under `/documentation`. The CDP API Gateway forwards its default `/documentation/` entry to these routes, which is how the API appears in the CDP API directory.
 
-**version 1**
-http://localhost:5555/openapi/v1.json
-
-**version 2**
-http://localhost:5555/openapi/v2.json
+| Route                                              | Content                              |
+| -------------------------------------------------- | ------------------------------------ |
+| `/documentation`                                   | Web page with links to every version |
+| `/documentation/v1.json`, `/documentation/v1.yaml` | Version 1 OpenApi schema             |
+| `/documentation/v2.json`, `/documentation/v2.yaml` | Version 2 OpenApi schema             |
 
 To access the interactive API reference for testing each endpoint, simply navigate to http://localhost:5555/scalar.
 
