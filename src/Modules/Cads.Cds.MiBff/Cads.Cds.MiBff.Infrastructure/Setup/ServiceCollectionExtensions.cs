@@ -13,7 +13,7 @@ public static class ServiceCollectionExtensions
         services.ConfigureMiBffPersistence();
 
         services.ConfigureMiAuthorisation();
-        
+
         services.ConfigureMiReporting(configuration);
     }
 }
