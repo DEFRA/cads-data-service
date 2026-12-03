@@ -22,16 +22,13 @@ namespace Cads.Cds.MiBff.Infrastructure.Messaging.Setup;
 
 public static class ServiceCollectionExtensions
 {
-    public static void AddMiBffMessaging(this IServiceCollection services, IConfiguration configuration, bool enableReporting = true)
+    public static void AddMiBffMessaging(this IServiceCollection services)
     {
         services.AddMessageSerializers();
+    }
 
-        if (!enableReporting)
-        {
-            // If reporting is disabled, we don't register any messaging services related to reporting.
-            return;
-        }
-
+    public static void AddMiBffReportingMessaging(this IServiceCollection services, IConfiguration configuration)
+    {
         services.AddQueuePublishers(configuration.GetSection(ModuleConfigurationSection.QueuesSectionName));
 
         services.AddQueueConsumers(configuration.GetSection(ModuleConfigurationSection.QueuesSectionName));

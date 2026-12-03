@@ -11,18 +11,11 @@ namespace Cads.Cds.MiBff.Infrastructure.Storage.Setup;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddMiBffStorage(this IServiceCollection services, IConfiguration configuration, bool enableReporting = true)
+    public static void AddMiBffReportingStorage(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddTransient<IReportFileStore, S3ReportFileStore>();
 
         services.AddTransient<ICadsMiReportPublisher, CadsMiReportPublisher>();
-
-        if (!enableReporting)
-        {
-            services.AddSingleton<MiBffStorageConfiguration>(_ =>
-                throw new InvalidOperationException("MiBff reporting storage is disabled."));
-            return services;
-        }
 
         var moduleConfig = configuration.GetSection(ModuleConfigurationSection.StorageSectionName)
             .Get<MiBffStorageConfiguration>()
@@ -36,7 +29,5 @@ public static class ServiceCollectionExtensions
         {
             services.AddSingleton<IEnableS3HealthCheck, CadsMiReportsExternalHealthCheckMarker>();
         }
-
-        return services;
     }
 }
