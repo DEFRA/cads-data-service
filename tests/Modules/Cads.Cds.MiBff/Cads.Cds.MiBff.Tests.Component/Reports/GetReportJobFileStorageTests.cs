@@ -6,11 +6,14 @@ using Cads.Cds.MiBff.Application.Reports.Jobs;
 using Cads.Cds.MiBff.Core.Domain.Entities;
 using Cads.Cds.MiBff.Testing.Support.Fakes.Repositories;
 using Cads.Cds.MiBff.Tests.Component.TestFixtures;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Cads.Cds.MiBff.Tests.Component.Reports;
 
@@ -62,7 +65,10 @@ public class GetReportJobFileStorageTests
             .Returns(PresignedUrl);
     }
 
-    private static async Task<Guid> SeedCompletedJobAsync(MiBffWebApplicationFactory factory)
+    private static async Task<Guid> SeedCompletedJobAsync(
+        MiBffWebApplicationFactory factory,
+        string reportKey = GetGbCattleDeathsQuery.ExpectedKey,
+        string requestPayload = "{\"year\":2026}")
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<FakeMiReportJobRepository>();
@@ -73,9 +79,9 @@ public class GetReportJobFileStorageTests
             new MiReportJob
             {
                 ReportJobId = jobId,
-                ReportKey = GetGbCattleDeathsQuery.ExpectedKey,
+                ReportKey = reportKey,
                 ExternalSubject = "user@example.test",
-                RequestPayload = "{\"reportKey\":\"gb_cattle_deaths\",\"year\":2026}",
+                RequestPayload = requestPayload,
                 Status = ReportJobStatus.Pending
             },
             new MiReportJobOutbox { OutboxId = Guid.NewGuid(), ReportJobId = jobId, Subject = "ReportJobRequested", Payload = "{}" },
@@ -86,8 +92,12 @@ public class GetReportJobFileStorageTests
         return jobId;
     }
 
-    [Fact]
-    public async Task GivenCompletedJob_WhenXlsxRequested_UploadsToReportsBucketAndReturnsPresignedDownloadUrl()
+    [Theory]
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":2026}")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":4}")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":2025}")]
+    public async Task GivenCompletedJob_WhenXlsxRequested_UploadsToReportsBucketAndReturnsPresignedDownloadUrl(
+        string reportKey, string requestPayload)
     {
         await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);
         using var client = factory.CreateClient();
@@ -96,8 +106,7 @@ public class GetReportJobFileStorageTests
         var objects = new Dictionary<string, byte[]>();
         WireUpS3(factory, objects);
 
-        var jobId = await SeedCompletedJobAsync(factory);
-        var reportKey = GetGbCattleDeathsQuery.ExpectedKey;
+        var jobId = await SeedCompletedJobAsync(factory, reportKey, requestPayload);
 
         var response = await client.GetAsync(Endpoint(reportKey, jobId), TestContext.Current.CancellationToken);
 
@@ -111,12 +120,57 @@ public class GetReportJobFileStorageTests
         var reportStorageKey = ExpectedKey(reportKey, jobId);
         objects.Should().ContainKey(reportStorageKey);
 
+        using var spreadsheet = SpreadsheetDocument.Open(new MemoryStream(objects[reportStorageKey]), false);
+        var worksheetPart = spreadsheet.WorkbookPart!.WorksheetParts.Single();
+        worksheetPart.Worksheet!.Descendants<Row>().Count().Should().BeGreaterThan(1);
+
         factory.AmazonS3Mock.Verify(s => s.PutObjectAsync(
             It.Is<PutObjectRequest>(r => r.Key == reportStorageKey && r.ContentType == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
             It.IsAny<CancellationToken>()), Times.Once);
 
         factory.AmazonS3Mock.Verify(s => s.GetPreSignedURL(
             It.Is<GetPreSignedUrlRequest>(r => r.Key == reportStorageKey && r.Verb == HttpVerb.GET)), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":2026}", "numberOfDeaths")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":4}", "numberOfBirths")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":2025}", "numberOfImports")]
+    public async Task GivenCompletedJob_WhenJsonRequested_ReturnsPagedReportData(
+        string reportKey, string requestPayload, string countProperty)
+    {
+        await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);
+        using var client = factory.CreateClient();
+        client.AddJwt();
+
+        var objects = new Dictionary<string, byte[]>();
+        WireUpS3(factory, objects);
+        var jobId = await SeedCompletedJobAsync(factory, reportKey, requestPayload);
+
+        var response = await client.GetAsync(
+            $"/api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json", TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var document = await JsonDocument.ParseAsync(
+            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
+            cancellationToken: TestContext.Current.CancellationToken);
+        var payload = document.RootElement;
+        payload.GetProperty("page").GetInt32().Should().Be(1);
+        payload.GetProperty("pageSize").GetInt32().Should().Be(500);
+        payload.GetProperty("hasMore").GetBoolean().Should().BeFalse();
+        var items = payload.GetProperty("items");
+        items.GetArrayLength().Should().BeGreaterThan(0);
+        items[0].GetProperty(countProperty).ValueKind.Should().Be(JsonValueKind.Number);
+
+        var nextPageResponse = await client.GetAsync(
+            $"/api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json&page=2", TestContext.Current.CancellationToken);
+        nextPageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var nextPage = await JsonDocument.ParseAsync(
+            await nextPageResponse.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
+            cancellationToken: TestContext.Current.CancellationToken);
+        nextPage.RootElement.GetProperty("page").GetInt32().Should().Be(2);
+        nextPage.RootElement.GetProperty("items").GetArrayLength().Should().Be(0);
+        nextPage.RootElement.GetProperty("hasMore").GetBoolean().Should().BeFalse();
     }
 
     [Fact]

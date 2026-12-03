@@ -6,6 +6,7 @@ using Cads.Cds.MiBff.Core.Domain.Entities;
 using Cads.Cds.MiBff.Testing.Support.Fakes.Repositories;
 using Cads.Cds.MiBff.Tests.Component.TestFixtures;
 using FluentAssertions;
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
 using System.Net;
@@ -15,8 +16,12 @@ namespace Cads.Cds.MiBff.Tests.Component.Reports;
 
 public class ProcessReportJobTests
 {
-    [Fact]
-    public async Task GivenPendingGbCattleDeathsJob_WhenProcessed_ThenEncryptedJsonIsStoredAndJobCompletes()
+    [Theory]
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":2026}", "gbcattledeaths")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":4}", "gbcattleregistrations")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":2025}", "gbcattleimports")]
+    public async Task GivenPendingJob_WhenProcessed_ThenEncryptedJsonIsStoredAndJobCompletes(
+        string reportKey, string requestPayload, string storageSegment)
     {
         await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);
         _ = factory.CreateClient(); // start the host so S3 clients are configured
@@ -44,9 +49,9 @@ public class ProcessReportJobTests
             new MiReportJob
             {
                 ReportJobId = jobId,
-                ReportKey = GetGbCattleDeathsQuery.ExpectedKey,
+                ReportKey = reportKey,
                 ExternalSubject = "user@example.test",
-                RequestPayload = "{\"reportKey\":\"gb_cattle_deaths\",\"year\":2026}",
+                RequestPayload = requestPayload,
                 Status = ReportJobStatus.Pending
             },
             new MiReportJobOutbox { OutboxId = Guid.NewGuid(), ReportJobId = jobId, Subject = "ReportJobRequested", Payload = "{}" },
@@ -58,7 +63,8 @@ public class ProcessReportJobTests
         job!.Status.Should().Be(ReportJobStatus.Complete);
 
         request.Should().NotBeNull();
-        request!.Key.Should().Be($"mibff-reports/gbcattledeaths/{jobId}");
+        request!.Key.Should().Be($"mibff-reports/{storageSegment}/{jobId}");
+        job.S3Key.Should().Be(request.Key);
 
         // The stored object must not be plaintext JSON, but must decrypt back to it.
         uploaded.Should().NotBeNull();
@@ -71,5 +77,41 @@ public class ProcessReportJobTests
 
         using var document = await JsonDocument.ParseAsync(decrypted, cancellationToken: TestContext.Current.CancellationToken);
         document.RootElement.ValueKind.Should().Be(JsonValueKind.Array);
+        document.RootElement.GetArrayLength().Should().BeGreaterThan(0);
+    }
+
+    [Theory]
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":0}")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":0,\"month\":4}")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":0}")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":0}")]
+    public async Task GivenInvalidParameters_WhenProcessed_ThenJobFailsWithoutUploading(string reportKey, string requestPayload)
+    {
+        await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);
+        using var client = factory.CreateClient();
+        await using var scope = factory.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<FakeMiReportJobRepository>();
+        var processor = scope.ServiceProvider.GetRequiredService<IReportJobProcessor>();
+
+        var jobId = Guid.NewGuid();
+        await repository.CreateJobWithOutboxAsync(
+            new MiReportJob
+            {
+                ReportJobId = jobId,
+                ReportKey = reportKey,
+                ExternalSubject = "user@example.test",
+                RequestPayload = requestPayload,
+                Status = ReportJobStatus.Pending
+            },
+            new MiReportJobOutbox { OutboxId = Guid.NewGuid(), ReportJobId = jobId, Subject = "ReportJobRequested", Payload = "{}" },
+            TestContext.Current.CancellationToken);
+
+        var act = () => processor.ProcessAsync(jobId, TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<ValidationException>();
+        var job = await repository.GetByReportJobIdAsync(jobId, TestContext.Current.CancellationToken);
+        job!.Status.Should().Be(ReportJobStatus.Failed);
+        factory.AmazonS3Mock.Verify(
+            s => s.PutObjectAsync(It.IsAny<PutObjectRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

@@ -1,12 +1,17 @@
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Authorization;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Http;
 using Cads.Cds.MiBff.Application.Reports.Requests;
+using Cads.Cds.MiBff.Core.Domain.Entities;
 using Cads.Cds.MiBff.Core.DTOs.Reports;
 using Cads.Cds.MiBff.Testing.Support.Constants;
+using Cads.Cds.MiBff.Testing.Support.Fakes.Repositories;
 using Cads.Cds.MiBff.Tests.Component.TestFixtures;
 using FluentAssertions;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 
 namespace Cads.Cds.MiBff.Tests.Component.Reports;
 
@@ -15,23 +20,40 @@ public class RequestReportTests
     private static string Endpoint =>
         $"/api/v1/bff/mi/reports/{TestReportKeyConstants.GbCattleDeathsReportKey}/jobs";
 
-    [Fact]
-    public async Task GivenValidRequest_WhenRequestReportRequested_ShouldReturnAcceptedWithJobId()
+    [Theory]
+    [InlineData(TestReportKeyConstants.GbCattleDeathsReportKey, "{\"year\":2026}")]
+    [InlineData(TestReportKeyConstants.GbCattleRegistrationsReportKey, "{\"year\":2026,\"month\":4}")]
+    [InlineData(TestReportKeyConstants.GbCattleImportsReportKey, "{\"year\":2025}")]
+    public async Task GivenValidRequest_WhenRequestReportRequested_ShouldReturnAcceptedWithJobAndOutboxEntry(string reportKey, string request)
     {
-        var request = new GetGbCattleDeathsRequest { Year = 2026 };
-        var payload = HttpContentUtility.CreateApplicationJsonAsStringContent(request);
+        using var payload = new StringContent(request, Encoding.UTF8, "application/json");
 
         await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);
         using var client = factory.CreateClient();
         client.AddJwt();
 
-        var response = await client.PostAsync(Endpoint, payload, TestContext.Current.CancellationToken);
+        var response = await client.PostAsync(
+            $"/api/v1/bff/mi/reports/{reportKey}/jobs", payload, TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.Accepted);
 
         var body = await response.Content.ReadFromJsonAsync<CreateReportJobResultDto>(TestContext.Current.CancellationToken);
         body.Should().NotBeNull();
         body!.JobId.Should().NotBeEmpty();
+
+        var repository = factory.Services.GetRequiredService<FakeMiReportJobRepository>();
+        var job = await repository.GetByReportJobIdAsync(body.JobId, TestContext.Current.CancellationToken);
+        job.Should().NotBeNull();
+        job!.ReportKey.Should().Be(reportKey);
+        job.Status.Should().Be(ReportJobStatus.Pending);
+        using var storedRequest = JsonDocument.Parse(job.RequestPayload);
+        storedRequest.RootElement.GetProperty("reportKey").GetString().Should().Be(reportKey);
+        using var originalRequest = JsonDocument.Parse(request);
+        foreach (var parameter in originalRequest.RootElement.EnumerateObject())
+            storedRequest.RootElement.GetProperty(parameter.Name).GetInt32().Should().Be(parameter.Value.GetInt32());
+
+        var outbox = await repository.GetPendingOutboxMessagesAsync(cancellationToken: TestContext.Current.CancellationToken);
+        outbox.Should().ContainSingle().Which.ReportJobId.Should().Be(body.JobId);
     }
 
     [Fact]

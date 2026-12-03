@@ -40,6 +40,25 @@ Objectives:
 - AWS (LocalStack for local development)
 - Docker & Docker Compose
 
+### MI report jobs
+
+`Modules:MiBff:EnableReporting` defaults to `true`. Set it to `false` (or set
+`Modules__MiBff__EnableReporting=false` as an environment variable) before starting
+the application in environments without the reporting buckets. This disables the
+report job endpoints, workers, queue and MiBff S3 client and health-check setup.
+Report listing and permissions endpoints remain available. Restart the application
+after changing the setting.
+
+`gb_cattle_deaths`, `gb_cattle_registrations` and `gb_cattle_imports` use asynchronous
+report jobs. Submit parameters to `POST /api/v1/bff/mi/reports/{reportKey}/jobs`
+to receive a job ID (202 Accepted), then poll
+`GET /api/v1/bff/mi/reports/{reportKey}/jobs/{jobId}` until complete.
+Retrieve results with `GET /api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json`
+for paged JSON (`page` defaults to 1), or `fileType=xlsx` for a download URL.
+Registrations require `year` and `month`; deaths and imports require `year`.
+Jobs store encrypted JSON, with XLSX generated on retrieval. The synchronous
+`POST /api/v1/bff/mi/reports/{reportKey}` endpoint has been removed.
+
 ## Prerequisites
 
 - **.NET 10 SDK** - [Download](https://dotnet.microsoft.com/download/dotnet/10.0)
