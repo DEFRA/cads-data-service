@@ -226,6 +226,34 @@ public class StorageManagementQueryEndpointTests : IClassFixture<StorageManageme
     }
 
     [Fact]
+    public async Task GivenNonEncryptedInternalObject_WhenObjectFetched_ShouldReturnPlainContentAsIs()
+    {
+        const string key = "data/plain.txt";
+        const string body = "Plain data that was stored in S3 before encryption was added.";
+
+        using var factory = new StorageBridgeWebApplicationFactory(useFakeAuth: true, storageEncryptionEnabled: true);
+        using var client = factory.CreateClient();
+        client.AddJwt();
+
+        var s3Response = new GetObjectResponse
+        {
+            ResponseStream = new MemoryStream(Encoding.UTF8.GetBytes(body))
+        };
+        s3Response.Headers.ContentType = "text/plain";
+        factory.AmazonS3Mock
+            .Setup(x => x.GetObjectAsync(It.IsAny<GetObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(s3Response);
+
+        var response = await client.GetAsync(
+            $"{Endpoint}/buckets/CadsInternalClient/object?key={Uri.EscapeDataString(key)}",
+            TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("text/plain");
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).Should().Be(body);
+    }
+
+    [Fact]
     public async Task GivenMissingObject_WhenObjectFetched_ShouldReturnNotFound()
     {
         _testFixture.Factory.AmazonS3Mock
