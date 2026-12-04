@@ -18,7 +18,7 @@ public class BusinessKeysAllocatorTests
         var factory = new Mock<IPostgresDataSourceFactory>();
         var sut = new BusinessKeysAllocator(factory.Object);
 
-        var result = await sut.AllocateAsync( 0, TestContext.Current.CancellationToken);
+        var result = await sut.AllocateAsync(0, TestContext.Current.CancellationToken);
 
         result.Should().BeEmpty();
         factory.VerifyNoOtherCalls();
@@ -30,7 +30,7 @@ public class BusinessKeysAllocatorTests
         var factory = new Mock<IPostgresDataSourceFactory>();
         var sut = new BusinessKeysAllocator(factory.Object);
 
-        var act = () => sut.AllocateAsync( -1, TestContext.Current.CancellationToken);
+        var act = () => sut.AllocateAsync(-1, TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<ArgumentOutOfRangeException>();
         factory.VerifyNoOtherCalls();
@@ -48,7 +48,7 @@ public class BusinessKeysAllocatorTests
             .Returns(dataSource);
 
         var sut = new BusinessKeysAllocator(factory.Object);
-        var act = () => sut.AllocateAsync( 2, TestContext.Current.CancellationToken);
+        var act = () => sut.AllocateAsync(2, TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<NpgsqlException>();
         factory.Verify(x => x.CreateDataSource(PostgresDataSourceFactory.DefaultConnectionIdentifier), Times.Once);
@@ -62,7 +62,7 @@ public class BusinessKeysAllocatorTests
         using var cts = new CancellationTokenSource();
         await cts.CancelAsync();
 
-        var act = () => sut.AllocateAsync( 1, cts.Token);
+        var act = () => sut.AllocateAsync(1, cts.Token);
 
         await act.Should().ThrowAsync<OperationCanceledException>();
         factory.VerifyNoOtherCalls();

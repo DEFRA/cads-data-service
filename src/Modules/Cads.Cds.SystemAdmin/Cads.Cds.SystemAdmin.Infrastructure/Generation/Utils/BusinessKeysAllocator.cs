@@ -1,7 +1,6 @@
 using Cads.Cds.BuildingBlocks.Infrastructure.Database.Abstractions;
 using Cads.Cds.BuildingBlocks.Infrastructure.Database.Factories;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
-using Npgsql;
 using System;
 using System.Collections.Generic;
 using System.Threading;
