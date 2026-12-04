@@ -80,10 +80,4 @@ public static class TestEndpointConstants
 
     // CadsMiReports - User report permissions
     public const string BffMiReportsUserReportPermissionsEndpoint = BffMiReportsRoot + "{0}/permissions/";
-
-    // CadsMiReports - Get Report - gb_cattle_registrations
-    public const string BffMiReportsGetGbCattleRegistrationsEndpoint = BffMiReportsRoot + TestReportKeyConstants.GbCattleRegistrationsReportKey;
-
-    // CadsMiReports - Get Report - holding_summary
-    public const string BffMiReportsGetHoldingSummaryEndpoint = BffMiReportsRoot + TestReportKeyConstants.HoldingSummaryReportKey;
 }

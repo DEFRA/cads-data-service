@@ -17,6 +17,8 @@ public class ReportJobQueryBuilderTests
     {
         var services = new ServiceCollection();
         services.AddScoped<GetGbCattleDeathsHandler>();
+        services.AddScoped<GetGbCattleRegistrationsHandler>();
+        services.AddScoped<GetGbCattleImportsHandler>();
 
         _sut = new ReportJobQueryBuilder(
             new ReportRegistry([typeof(IReportHandler).Assembly]),
@@ -45,6 +47,31 @@ public class ReportJobQueryBuilderTests
     }
 
     [Fact]
+    public void Build_WithGbCattleRegistrationsJob_ReturnsQueryFromStoredPayload()
+    {
+        var query = _sut.Build(NewJob(
+            GetGbCattleRegistrationsQuery.ExpectedKey,
+            "{\"reportKey\":\"something_else\",\"year\":\"2024\",\"month\":\"12\"}"));
+
+        var registrationsQuery = query.Should().BeOfType<GetGbCattleRegistrationsQuery>().Subject;
+        registrationsQuery.Year.Should().Be(2024);
+        registrationsQuery.Month.Should().Be(12);
+        registrationsQuery.ReportKey.Should().Be(GetGbCattleRegistrationsQuery.ExpectedKey);
+    }
+
+    [Fact]
+    public void Build_WithGbCattleImportsJob_ReturnsQueryFromStoredPayload()
+    {
+        var query = _sut.Build(NewJob(
+            GetGbCattleImportsQuery.ExpectedKey,
+            "{\"reportKey\":\"something_else\",\"year\":\"2024\"}"));
+
+        var importsQuery = query.Should().BeOfType<GetGbCattleImportsQuery>().Subject;
+        importsQuery.Year.Should().Be(2024);
+        importsQuery.ReportKey.Should().Be(GetGbCattleImportsQuery.ExpectedKey);
+    }
+
+    [Fact]
     public void Build_UsesReportKeyFromJob_NotFromStoredPayload()
     {
         var query = _sut.Build(NewJob(requestPayload: "{\"reportKey\":\"something_else\",\"year\":2020}"));
@@ -63,9 +90,9 @@ public class ReportJobQueryBuilderTests
     [Fact]
     public void Build_WithUnsupportedReportKey_ThrowsNonRetryable()
     {
-        var act = () => _sut.Build(NewJob(reportKey: "gb_cattle_imports"));
+        var act = () => _sut.Build(NewJob(reportKey: "unsupported_report"));
 
-        act.Should().Throw<NonRetryableException>().WithMessage("*gb_cattle_imports*not supported*");
+        act.Should().Throw<NonRetryableException>().WithMessage("*unsupported_report*not supported*");
     }
 
     [Fact]

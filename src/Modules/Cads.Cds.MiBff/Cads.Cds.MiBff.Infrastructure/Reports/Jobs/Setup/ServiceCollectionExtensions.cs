@@ -9,14 +9,12 @@ namespace Cads.Cds.MiBff.Infrastructure.Reports.Jobs.Setup;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection ConfigureMiBffReportJobProcessing(this IServiceCollection services)
+    public static void ConfigureMiBffReportJobProcessing(this IServiceCollection services)
     {
         services.AddSingleton(Channel.CreateUnbounded<ProcessReportJobDto>(new UnboundedChannelOptions { SingleReader = false }));
 
         services.AddHostedService<ReportJobBackgroundService>();
 
         services.AddTransient<IJobEnqueuer<ProcessReportJobDto>, JobEnqueuer<ProcessReportJobDto>>();
-
-        return services;
     }
 }

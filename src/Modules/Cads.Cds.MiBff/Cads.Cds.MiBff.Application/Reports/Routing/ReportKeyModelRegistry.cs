@@ -6,10 +6,8 @@ namespace Cads.Cds.MiBff.Application.Reports.Routing;
 
 public class ReportKeyModelRegistry : IReportKeyModelRegistry
 {
-    // Only gb_cattle_deaths currently stores raw json via the async job pipeline
-    // Handlers for gb_cattle_registrations and gb_cattle_imports are currently synchronous and return xlsx directly, these need to be updated
-    private static readonly IReadOnlyDictionary<string, Type> ModelTypesByReportKey =
-        new Dictionary<string, Type>(StringComparer.Ordinal)
+    private static readonly Dictionary<string, Type> ModelTypesByReportKey =
+        new(StringComparer.Ordinal)
         {
             [GetGbCattleDeathsQuery.ExpectedKey] = typeof(MiDeathSummary),
             [GetGbCattleRegistrationsQuery.ExpectedKey] = typeof(MiBirthSummary),

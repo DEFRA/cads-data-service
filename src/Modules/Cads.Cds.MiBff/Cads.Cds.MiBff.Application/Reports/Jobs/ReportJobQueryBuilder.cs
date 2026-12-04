@@ -15,7 +15,12 @@ public class ReportJobQueryBuilder(IReportRegistry reportRegistry, IServiceProvi
     /// Report keys that may be generated asynchronously. Extend as more reports move to the job flow.
     /// </summary>
     internal static readonly IReadOnlySet<string> SupportedReportKeys =
-        new HashSet<string>(StringComparer.Ordinal) { GetGbCattleDeathsQuery.ExpectedKey };
+        new HashSet<string>(StringComparer.Ordinal)
+        {
+            GetGbCattleDeathsQuery.ExpectedKey,
+            GetGbCattleRegistrationsQuery.ExpectedKey,
+            GetGbCattleImportsQuery.ExpectedKey
+        };
 
     public object Build(MiReportJob job)
     {

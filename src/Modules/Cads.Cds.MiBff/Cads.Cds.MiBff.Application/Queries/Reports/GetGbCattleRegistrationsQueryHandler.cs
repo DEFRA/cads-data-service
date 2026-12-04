@@ -1,13 +1,11 @@
 using Cads.Cds.BuildingBlocks.Application.Queries;
-using Cads.Cds.BuildingBlocks.Core.OpenXml;
 using Cads.Cds.MiBff.Core.Domain.Repositories;
 using Cads.Cds.MiBff.Core.DTOs.Reports;
+using System.Text.Json;
 
 namespace Cads.Cds.MiBff.Application.Queries.Reports;
 
-public class GetGbCattleRegistrationsQueryHandler(
-    IMiBirthSummaryRepository birthSummaryRepository,
-    IOpenXmlReportGenerator reportGenerator)
+public class GetGbCattleRegistrationsQueryHandler(IMiBirthSummaryRepository birthSummaryRepository)
     : IQueryHandler<GetGbCattleRegistrationsQuery, FileReportResult>
 {
     public async Task<FileReportResult> Handle(GetGbCattleRegistrationsQuery query, CancellationToken cancellationToken)
@@ -17,12 +15,14 @@ public class GetGbCattleRegistrationsQueryHandler(
 
         var data = await birthSummaryRepository.GetBirthSummaryAsync(fromDate, toDate, cancellationToken);
 
-        var dataStream = reportGenerator.Generate(data.ToList());
+        var dataStream = new MemoryStream();
+        await JsonSerializer.SerializeAsync(dataStream, data, JsonSerializerOptions.Web, cancellationToken);
+        dataStream.Position = 0;
 
         return new FileReportResult(
             dataStream,
-            $"{query.ReportKey}_{DateTime.UtcNow:yyyyMMdd_HHmmss}.xlsx",
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            $"{query.ReportKey}_{DateTime.UtcNow:yyyyMMdd_HHmmss}.json",
+            "application/json"
         );
     }
 }
