@@ -3,6 +3,7 @@ using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 using Cads.Cds.SystemAdmin.Endpoints.Generation.Requests;
 using Cads.Cds.SystemAdmin.Testing.Support.ApiClients;
 using FluentAssertions;
+using System.Globalization;
 
 namespace Cads.Cds.SystemAdmin.Tests.Integration.Endpoints;
 
@@ -85,6 +86,31 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         var footer = content[12];
         footer.Should().NotBeNullOrEmpty();
         footer.Should().Contain("T|");
+    }
+
+    [Fact]
+    public async Task GivenBulkGenerationRequest_WhenGenerated_ShouldWriteAllocatedSequenceKeysToRows()
+    {
+        var generation = await GenerateBulkAsync(batchId: 321, rowCount: 3);
+        var businessKeys = generation.BusinessKeys.ToArray();
+
+        businessKeys.Should().HaveCount(3);
+        businessKeys.Should().OnlyHaveUniqueItems();
+        businessKeys.Should().BeInAscendingOrder();
+        AssertGeneratedBusinessKeysMatchRows(generation);
+    }
+
+    [Fact]
+    public async Task GivenMultipleBulkGenerationRequests_WhenGenerated_ShouldAllocateNewSequenceKeys()
+    {
+        var firstGeneration = await GenerateBulkAsync(batchId: 322, rowCount: 3);
+        var secondGeneration = await GenerateBulkAsync(batchId: 323, rowCount: 3);
+        var firstBusinessKeys = firstGeneration.BusinessKeys.ToArray();
+        var secondBusinessKeys = secondGeneration.BusinessKeys.ToArray();
+
+        secondBusinessKeys.Should().OnlyContain(key => key > firstBusinessKeys.Max());
+        AssertGeneratedBusinessKeysMatchRows(firstGeneration);
+        AssertGeneratedBusinessKeysMatchRows(secondGeneration);
     }
 
     [Fact]
@@ -247,6 +273,44 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
             TestContext.Current.CancellationToken);
 
         response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    private async Task<CreateGenerationResponseDto> GenerateBulkAsync(int batchId, int rowCount)
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "ct_location_bulk_scenario",
+            RowCount = rowCount,
+            BatchId = batchId
+        };
+
+        var response = await GenerationTestClient.CreateAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        return await GenerationTestClient.ReadDtoAsync(
+            response,
+            TestContext.Current.CancellationToken)
+            ?? throw new InvalidOperationException("Generation response did not contain a result.");
+    }
+
+    private static void AssertGeneratedBusinessKeysMatchRows(CreateGenerationResponseDto generation)
+    {
+        var lines = generation.Content.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var headerColumns = lines[1].TrimEnd('\r').Split('|');
+        var businessKeyColumnIndex = Array.IndexOf(headerColumns, "LOC_ID");
+        businessKeyColumnIndex.Should().BeGreaterThan(0);
+
+        var generatedBusinessKeys = lines
+            .Where(line => line.StartsWith("D|", StringComparison.Ordinal))
+            .Select(line => decimal.Parse(
+                line.TrimEnd('\r').Split('|')[businessKeyColumnIndex - 1],
+                CultureInfo.InvariantCulture));
+
+        generatedBusinessKeys.Should().Equal(generation.BusinessKeys);
     }
 
     private static void AssertColumnHeaders(string columnHeader, string dataRow, string[] expectedColumns)

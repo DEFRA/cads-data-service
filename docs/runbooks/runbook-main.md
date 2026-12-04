@@ -121,4 +121,8 @@ Rollbacks are handled be redeploying the previous version through the CDP Portal
 - DEFRA data handling requirements
 - AWS security best practices
 
+## Test Data Range
+- The reserved range for seeded data keys is 800000001 to 800000099.
+- The reserved range for generated test file data keys is 900000000 to 999999999.
+
 ## Appendices
