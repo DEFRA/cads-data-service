@@ -111,7 +111,12 @@ public class ContentGeneratorTests
                 (_, _, rows) => renderedRows = rows)
             .Returns("content");
 
-        var scenario = new CtLocationBulkScenario(db, fileNameGenerator.Object, fileAssembler.Object);
+        var businessKeysAllocator = new Mock<IBusinessKeysAllocator>();
+        businessKeysAllocator
+            .Setup(allocator => allocator.AllocateAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((IReadOnlyList<decimal>)[1_000_000m]);
+
+        var scenario = new CtLocationBulkScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
         var result = await scenario.ExecuteAsync(new CreateGenerationRequestDto
         {
             Scenario = scenario.Name,
@@ -131,7 +136,10 @@ public class ContentGeneratorTests
         Assert.DoesNotContain("loc_aud_id", keys);
         Assert.DoesNotContain("loc_aud_type", keys);
         Assert.Contains("loc_id", keys);
-        Assert.True(Convert.ToDecimal(row["loc_id"]) > 0);
+        Assert.Equal(1_000_000m, Convert.ToDecimal(row["loc_id"]));
+        businessKeysAllocator.Verify(
+            allocator => allocator.AllocateAsync(1, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
@@ -155,7 +163,8 @@ public class ContentGeneratorTests
                 (_, _, rows) => renderedRows = rows)
             .Returns("content");
 
-        var scenario = new CtLocationUpdateScenario(db, fileNameGenerator.Object, fileAssembler.Object);
+        var businessKeysAllocator = new Mock<IBusinessKeysAllocator>();
+        var scenario = new CtLocationUpdateScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
         var result = await scenario.ExecuteAsync(new CreateGenerationRequestDto
         {
             Scenario = scenario.Name,
