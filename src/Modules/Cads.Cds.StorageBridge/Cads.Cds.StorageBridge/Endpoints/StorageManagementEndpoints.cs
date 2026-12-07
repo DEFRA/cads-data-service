@@ -4,6 +4,7 @@ using Cads.Cds.BuildingBlocks.Application.Encryption;
 using Cads.Cds.BuildingBlocks.Application.Extensions;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
 using Cads.Cds.BuildingBlocks.Infrastructure.Encryption.Configuration;
+using Cads.Cds.BuildingBlocks.Infrastructure.Encryption.Exceptions;
 using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Abstractions;
 using Cads.Cds.StorageBridge.Endpoints.Responses;
 using Cads.Cds.StorageBridge.Infrastructure.Storage.Clients;
@@ -164,11 +165,7 @@ public static class StorageManagementEndpoints
         {
             var response = await manager.GetObjectResponseAsync(key, cancellationToken);
             var contentType = response.Headers.ContentType ?? "application/octet-stream";
-            var encryptionEnabled = services.GetRequiredService<IOptions<EncryptionConfig>>().Value.StorageEncryptionEnabled;
-            var fileEncryptor = services.GetRequiredService<IFileEncryptor>();
-            var stream = encryptionEnabled
-                ? await fileEncryptor.DecryptToStreamAsync(response.ResponseStream, cancellationToken: cancellationToken)
-                : response.ResponseStream;
+            var stream = await OpenInternalContentAsync(services, manager, key, response, cancellationToken);
 
             return Results.Stream(stream, contentType);
         }
@@ -176,6 +173,42 @@ public static class StorageManagementEndpoints
         {
             return Results.NotFound();
         }
+    }
+
+    /// <summary>
+    /// The readable content of an internal object. Files stored before encryption of internal files
+    /// was added are plain, so a file that is not in the encrypted format is returned as it is.
+    /// </summary>
+    private static async Task<Stream> OpenInternalContentAsync(
+        IServiceProvider services,
+        IStorageManager<CadsInternalClient> manager,
+        string key,
+        GetObjectResponse response,
+        CancellationToken cancellationToken)
+    {
+        if (!services.GetRequiredService<IOptions<EncryptionConfig>>().Value.StorageEncryptionEnabled)
+        {
+            return response.ResponseStream;
+        }
+
+        var fileEncryptor = services.GetRequiredService<IFileEncryptor>();
+
+        using (response)
+        {
+            try
+            {
+                return await fileEncryptor.DecryptToStreamAsync(response.ResponseStream, cancellationToken: cancellationToken);
+            }
+            catch (EncryptedFileFormatException)
+            {
+                // The storage stream cannot be rewound and the failed decrypt already read from it,
+                // so the object is fetched again to return its full plain content.
+            }
+        }
+
+        var plain = await manager.GetObjectResponseAsync(key, cancellationToken);
+
+        return plain.ResponseStream;
     }
 
     private static async Task<IResult> GetExternalClientObject(IServiceProvider services, string key, CancellationToken cancellationToken)
@@ -244,13 +277,7 @@ public static class StorageManagementEndpoints
             // Disposing before the body is drained aborts the storage download,
             // so completing the slice early stops pulling the rest of the object.
             using var response = await manager.GetObjectResponseAsync(key, cancellationToken);
-
-            var encryptionEnabled = services.GetRequiredService<IOptions<EncryptionConfig>>().Value.StorageEncryptionEnabled;
-            var fileEncryptor = services.GetRequiredService<IFileEncryptor>();
-
-            var stream = encryptionEnabled
-                ? await fileEncryptor.DecryptToStreamAsync(response.ResponseStream, cancellationToken: cancellationToken)
-                : response.ResponseStream;
+            await using var stream = await OpenInternalContentAsync(services, manager, key, response, cancellationToken);
 
             return Results.Ok(await StorageRowSliceReader.ReadAsync(stream, startRow, rowCount, delimiter, cancellationToken));
         }
