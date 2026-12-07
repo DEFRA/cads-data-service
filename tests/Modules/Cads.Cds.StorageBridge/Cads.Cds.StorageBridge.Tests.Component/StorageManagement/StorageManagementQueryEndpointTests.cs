@@ -235,14 +235,15 @@ public class StorageManagementQueryEndpointTests : IClassFixture<StorageManageme
         using var client = factory.CreateClient();
         client.AddJwt();
 
-        var s3Response = new GetObjectResponse
-        {
-            ResponseStream = new MemoryStream(Encoding.UTF8.GetBytes(body))
-        };
-        s3Response.Headers.ContentType = "text/plain";
+        // A new stream per call: the failed decrypt consumes the first one, so the fix fetches the object again.
         factory.AmazonS3Mock
             .Setup(x => x.GetObjectAsync(It.IsAny<GetObjectRequest>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(s3Response);
+            .ReturnsAsync(() =>
+            {
+                var s3Response = new GetObjectResponse { ResponseStream = new MemoryStream(Encoding.UTF8.GetBytes(body)) };
+                s3Response.Headers.ContentType = "text/plain";
+                return s3Response;
+            });
 
         var response = await client.GetAsync(
             $"{Endpoint}/buckets/CadsInternalClient/object?key={Uri.EscapeDataString(key)}",
