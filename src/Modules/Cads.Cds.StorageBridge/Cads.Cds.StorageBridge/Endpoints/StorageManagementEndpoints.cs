@@ -4,7 +4,6 @@ using Cads.Cds.BuildingBlocks.Application.Encryption;
 using Cads.Cds.BuildingBlocks.Application.Extensions;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
 using Cads.Cds.BuildingBlocks.Infrastructure.Encryption.Configuration;
-using Cads.Cds.BuildingBlocks.Infrastructure.Encryption.Exceptions;
 using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Abstractions;
 using Cads.Cds.StorageBridge.Endpoints.Responses;
 using Cads.Cds.StorageBridge.Infrastructure.Storage.Clients;
@@ -165,7 +164,7 @@ public static class StorageManagementEndpoints
         {
             var response = await manager.GetObjectResponseAsync(key, cancellationToken);
             var contentType = response.Headers.ContentType ?? "application/octet-stream";
-            var stream = await OpenInternalContentAsync(services, manager, key, response, cancellationToken);
+            var stream = await OpenInternalContentAsync(services, response, cancellationToken);
 
             return Results.Stream(stream, contentType);
         }
@@ -175,40 +174,40 @@ public static class StorageManagementEndpoints
         }
     }
 
+    // First bytes of a file encrypted by FileEncryptor; the header type is internal to the encryption project.
+    private static readonly byte[] EncryptedFileMagic = "CFE\0"u8.ToArray();
+
     /// <summary>
     /// The readable content of an internal object. Files stored before encryption of internal files
-    /// was added are plain, so a file that is not in the encrypted format is returned as it is.
+    /// was added are plain, so only a file that starts with the encrypted-file marker is decrypted.
     /// </summary>
     private static async Task<Stream> OpenInternalContentAsync(
         IServiceProvider services,
-        IStorageManager<CadsInternalClient> manager,
-        string key,
         GetObjectResponse response,
         CancellationToken cancellationToken)
     {
+        var source = response.ResponseStream;
+
         if (!services.GetRequiredService<IOptions<EncryptionConfig>>().Value.StorageEncryptionEnabled)
         {
-            return response.ResponseStream;
+            return source;
         }
 
-        var fileEncryptor = services.GetRequiredService<IFileEncryptor>();
+        // The storage stream cannot be rewound, so the peeked bytes are put back in front of it.
+        var peeked = new byte[EncryptedFileMagic.Length];
+        var read = await source.ReadAtLeastAsync(peeked, peeked.Length, throwOnEndOfStream: false, cancellationToken);
+        var content = new PrefixedStream(peeked.AsMemory(0, read).ToArray(), source);
+
+        if (!peeked.AsSpan(0, read).SequenceEqual(EncryptedFileMagic))
+        {
+            return content;
+        }
 
         using (response)
         {
-            try
-            {
-                return await fileEncryptor.DecryptToStreamAsync(response.ResponseStream, cancellationToken: cancellationToken);
-            }
-            catch (EncryptedFileFormatException)
-            {
-                // The storage stream cannot seek (therefore... no rewind) and since the failed decrypt already read from it,
-                // the object has to be fetched again as below.
-            }
+            return await services.GetRequiredService<IFileEncryptor>()
+                .DecryptToStreamAsync(content, cancellationToken: cancellationToken);
         }
-
-        var plain = await manager.GetObjectResponseAsync(key, cancellationToken);
-
-        return plain.ResponseStream;
     }
 
     private static async Task<IResult> GetExternalClientObject(IServiceProvider services, string key, CancellationToken cancellationToken)
@@ -277,7 +276,7 @@ public static class StorageManagementEndpoints
             // Disposing before the body is drained aborts the storage download,
             // so completing the slice early stops pulling the rest of the object.
             using var response = await manager.GetObjectResponseAsync(key, cancellationToken);
-            await using var stream = await OpenInternalContentAsync(services, manager, key, response, cancellationToken);
+            await using var stream = await OpenInternalContentAsync(services, response, cancellationToken);
 
             return Results.Ok(await StorageRowSliceReader.ReadAsync(stream, startRow, rowCount, delimiter, cancellationToken));
         }
