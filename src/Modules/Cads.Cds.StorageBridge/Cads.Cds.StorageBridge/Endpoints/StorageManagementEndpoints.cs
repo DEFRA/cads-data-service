@@ -164,17 +164,49 @@ public static class StorageManagementEndpoints
         {
             var response = await manager.GetObjectResponseAsync(key, cancellationToken);
             var contentType = response.Headers.ContentType ?? "application/octet-stream";
-            var encryptionEnabled = services.GetRequiredService<IOptions<EncryptionConfig>>().Value.StorageEncryptionEnabled;
-            var fileEncryptor = services.GetRequiredService<IFileEncryptor>();
-            var stream = encryptionEnabled
-                ? await fileEncryptor.DecryptToStreamAsync(response.ResponseStream, cancellationToken: cancellationToken)
-                : response.ResponseStream;
+            var stream = await OpenInternalContentAsync(services, response, cancellationToken);
 
             return Results.Stream(stream, contentType);
         }
         catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound)
         {
             return Results.NotFound();
+        }
+    }
+
+    // First bytes of a file encrypted by FileEncryptor; the header type is internal to the encryption project.
+    private static readonly byte[] EncryptedFileMagic = "CFE\0"u8.ToArray();
+
+    /// <summary>
+    /// The readable content of an internal object. Files stored before encryption of internal files
+    /// was added are plain, so only a file that starts with the encrypted-file marker is decrypted.
+    /// </summary>
+    private static async Task<Stream> OpenInternalContentAsync(
+        IServiceProvider services,
+        GetObjectResponse response,
+        CancellationToken cancellationToken)
+    {
+        var source = response.ResponseStream;
+
+        if (!services.GetRequiredService<IOptions<EncryptionConfig>>().Value.StorageEncryptionEnabled)
+        {
+            return source;
+        }
+
+        // The storage stream cannot be rewound, so the peeked bytes are put back in front of it.
+        var peeked = new byte[EncryptedFileMagic.Length];
+        var read = await source.ReadAtLeastAsync(peeked, peeked.Length, throwOnEndOfStream: false, cancellationToken);
+        var content = new PrefixedStream(peeked.AsMemory(0, read).ToArray(), source);
+
+        if (!peeked.AsSpan(0, read).SequenceEqual(EncryptedFileMagic))
+        {
+            return content;
+        }
+
+        using (response)
+        {
+            return await services.GetRequiredService<IFileEncryptor>()
+                .DecryptToStreamAsync(content, cancellationToken: cancellationToken);
         }
     }
 
@@ -244,13 +276,7 @@ public static class StorageManagementEndpoints
             // Disposing before the body is drained aborts the storage download,
             // so completing the slice early stops pulling the rest of the object.
             using var response = await manager.GetObjectResponseAsync(key, cancellationToken);
-
-            var encryptionEnabled = services.GetRequiredService<IOptions<EncryptionConfig>>().Value.StorageEncryptionEnabled;
-            var fileEncryptor = services.GetRequiredService<IFileEncryptor>();
-
-            var stream = encryptionEnabled
-                ? await fileEncryptor.DecryptToStreamAsync(response.ResponseStream, cancellationToken: cancellationToken)
-                : response.ResponseStream;
+            await using var stream = await OpenInternalContentAsync(services, response, cancellationToken);
 
             return Results.Ok(await StorageRowSliceReader.ReadAsync(stream, startRow, rowCount, delimiter, cancellationToken));
         }
