@@ -55,6 +55,9 @@ public class ReportingFeatureTests
             .Should().Be(enabled);
         services.Any(s => s.ServiceType == typeof(IHostedService) && s.ImplementationType == typeof(ReportJobBackgroundService))
             .Should().Be(enabled);
+        services.Any(s => s.ServiceType == typeof(IHostedService) && s.ImplementationType == typeof(ReportCleanupBackgroundService))
+            .Should().Be(enabled);
+        services.Any(s => s.ServiceType == typeof(ReportCleanupService)).Should().Be(enabled);
         using var provider = services.BuildServiceProvider();
         provider.GetRequiredService<IOptions<MvcOptions>>().Value.Conventions
             .Any(c => c is DisableReportJobsConvention).Should().Be(!enabled);

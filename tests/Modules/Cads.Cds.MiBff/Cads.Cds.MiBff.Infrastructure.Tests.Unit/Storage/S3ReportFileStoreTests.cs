@@ -52,6 +52,30 @@ public class S3ReportFileStoreTests
     private S3ReportFileStore CreateSut() => new(_factory, _encryptorMock.Object);
 
     [Fact]
+    public async Task DeleteAsync_DeletesFromInternalBucket()
+    {
+        _s3Mock.Setup(s => s.DeleteObjectAsync(It.IsAny<DeleteObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeleteObjectResponse { HttpStatusCode = HttpStatusCode.NoContent });
+
+        await CreateSut().DeleteAsync(Key, TestContext.Current.CancellationToken);
+
+        _s3Mock.Verify(s => s.DeleteObjectAsync(
+            It.Is<DeleteObjectRequest>(r => r.BucketName == BucketName && r.Key == Key),
+            TestContext.Current.CancellationToken), Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhenS3Fails_PropagatesFailure()
+    {
+        _s3Mock.Setup(s => s.DeleteObjectAsync(It.IsAny<DeleteObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AmazonS3Exception("access denied") { StatusCode = HttpStatusCode.Forbidden });
+
+        var act = () => CreateSut().DeleteAsync(Key, TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<AmazonS3Exception>().WithMessage("access denied");
+    }
+
+    [Fact]
     public async Task SaveAsync_UploadsEncryptedContentToInternalBucketUnderKey()
     {
         using var content = new MemoryStream("[{\"a\":1}]"u8.ToArray());

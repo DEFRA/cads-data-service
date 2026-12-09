@@ -13,6 +13,19 @@ public class S3ReportFileStore(IS3ClientFactory s3ClientFactory, IFileEncryptor 
 {
     private const string EncryptedContentType = "application/octet-stream";
 
+    public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(key);
+
+        var client = s3ClientFactory.GetClientInfo<MiBffInternalStorageClient>();
+
+        await client.Client.DeleteObjectAsync(new DeleteObjectRequest
+        {
+            BucketName = client.BucketName,
+            Key = key
+        }, cancellationToken);
+    }
+
     public async Task SaveAsync(string key, Stream content, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);

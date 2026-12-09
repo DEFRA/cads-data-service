@@ -76,6 +76,12 @@ public class GetReportJobStatusQueryHandlerTests
         public Task<MiReportJob?> GetByReportJobIdAsync(Guid reportJobId, CancellationToken cancellationToken = default)
             => Task.FromResult(job);
 
+        public Task<MiReportJob?> GetByReportJobIdForUpdateAsync(Guid reportJobId, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<IReadOnlyList<MiReportJob>> ClaimExpiringJobsAsync(int batchSize, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
         public Task UpdateStatusAsync(
             Guid reportJobId,
             string status,
