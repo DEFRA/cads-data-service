@@ -228,6 +228,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 
         var dto = await GenerationTestClient.ReadDtoAsync(response, TestContext.Current.CancellationToken);
 
+        dto.Should().NotBeNull();
         dto.FileName.Should().Contain("CT_LOCATIONS");
         dto.FileName.Should().Contain("ETE");
         dto.InsertedBusinessKeys.Should().HaveCount(2);
