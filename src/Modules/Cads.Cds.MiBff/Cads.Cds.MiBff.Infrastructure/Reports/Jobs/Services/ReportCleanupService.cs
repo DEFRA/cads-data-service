@@ -30,7 +30,7 @@ public class ReportCleanupService(
         }
     }
 
-    private async Task DeleteInternalQueryData(IServiceProvider services, MiReportJob job,
+    private static async Task DeleteInternalQueryData(IServiceProvider services, MiReportJob job,
         CancellationToken cancellationToken)
     {
         var fileStore = services.GetRequiredService<IReportFileStore>();
@@ -44,14 +44,14 @@ public class ReportCleanupService(
         await fileStore.DeleteAsync(key, cancellationToken);
     }
 
-    private async Task DeleteExternalXlsx(IServiceProvider services, MiReportJob job,
+    private static async Task DeleteExternalXlsx(IServiceProvider services, MiReportJob job,
         CancellationToken cancellationToken)
     {
         var publisher = services.GetRequiredService<ICadsMiReportPublisher>();
         await publisher.DeleteXlsxAsync(job.ReportKey, job.ReportJobId, cancellationToken);
     }
 
-    private async Task MarkJobAsExpired(IServiceProvider services, MiReportJob job,
+    private static async Task MarkJobAsExpired(IServiceProvider services, MiReportJob job,
         CancellationToken cancellationToken)
     {
         var repository = services.GetRequiredService<IMiReportJobRepository>();
@@ -81,7 +81,10 @@ public class ReportCleanupService(
         catch (Exception ex)
         {
             var error = $"Report cleanup failed while {stage}: {ex.Message}";
-            logger.LogError(ex, "Report job {ReportJobId}: {CleanupError}", job.ReportJobId, error);
+            if(logger.IsEnabled(LogLevel.Error))
+            {
+                logger.LogError(ex, "Report job {ReportJobId}: {CleanupError}", job.ReportJobId, error);
+            }
 
             try
             {
@@ -94,9 +97,12 @@ public class ReportCleanupService(
             }
             catch (Exception statusException)
             {
-                logger.LogError(statusException,
-                    "Could not mark report job {ReportJobId} failed after cleanup failure. Manual intervention is required.",
-                    job.ReportJobId);
+                if (logger.IsEnabled(LogLevel.Error))
+                {
+                    logger.LogError(statusException,
+                        "Could not mark report job {ReportJobId} failed after cleanup failure. Manual intervention is required.",
+                        job.ReportJobId);
+                }
             }
         }
     }
