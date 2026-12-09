@@ -11,14 +11,13 @@ public class CattleDeathsReportDefinition : IReportDefinition<MiDeathSummary>
 
     public List<Func<MiDeathSummary, IConvertible>> Selectors =>
     [
-        x => x.DeathYear,
         x => x.DeathMonth,
         x => x.Breed ?? "",
         x => x.BreedCode ?? "",
         x => x.BreedType,
         x => x.Sex ?? "",
         x => x.Country,
-        x => x.County ?? "",
+        x => "TBD", // PremiseTypeGroups
         x => x.AgeAtDeathInMonths,
         x => x.NumberOfDeaths
     ];
