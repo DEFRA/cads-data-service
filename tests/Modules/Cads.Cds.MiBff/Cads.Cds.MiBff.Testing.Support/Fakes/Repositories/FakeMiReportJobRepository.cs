@@ -33,6 +33,32 @@ public class FakeMiReportJobRepository : IMiReportJobRepository
     public Task<MiReportJob?> GetByReportJobIdAsync(Guid reportJobId, CancellationToken cancellationToken = default)
         => Task.FromResult(_jobs.GetValueOrDefault(reportJobId));
 
+    public Task<MiReportJob?> GetByReportJobIdForUpdateAsync(Guid reportJobId, CancellationToken cancellationToken = default)
+        => GetByReportJobIdAsync(reportJobId, cancellationToken);
+
+    public Task<IReadOnlyList<MiReportJob>> ClaimExpiringJobsAsync(
+        int batchSize, CancellationToken cancellationToken = default)
+    {
+        lock (_jobs)
+        {
+            var now = DateTimeOffset.UtcNow;
+            var jobs = _jobs.Values
+                .Where(j => j.Status == ReportJobStatus.Complete && j.UpdatedAt <= now.AddMinutes(-30))
+                .OrderBy(j => j.UpdatedAt)
+                .ThenBy(j => j.ReportJobId)
+                .Take(batchSize)
+                .ToList();
+
+            foreach (var job in jobs)
+            {
+                job.Status = ReportJobStatus.Expiring;
+                job.UpdatedAt = now;
+            }
+
+            return Task.FromResult<IReadOnlyList<MiReportJob>>(jobs);
+        }
+    }
+
     public Task UpdateStatusAsync(
         Guid reportJobId,
         string status,
@@ -48,6 +74,12 @@ public class FakeMiReportJobRepository : IMiReportJobRepository
         {
             job.Status = status;
             job.S3Key ??= s3Key;
+            job.RowCount ??= rowCount;
+            job.Error = error ?? job.Error;
+            job.StartedAt ??= startedAt;
+            job.CompletedAt ??= completedAt;
+            job.ExpiresAt ??= expiresAt;
+            job.UpdatedAt = DateTimeOffset.UtcNow;
         }
 
         return Task.CompletedTask;

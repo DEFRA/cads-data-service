@@ -15,6 +15,13 @@ public interface IMiReportJobRepository : IOutboxRepository<MiReportJobOutbox>
 
     Task<MiReportJob?> GetByReportJobIdAsync(Guid reportJobId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Locks the job until the caller's transaction ends, preventing cleanup during XLSX publication.
+    /// </summary>
+    Task<MiReportJob?> GetByReportJobIdForUpdateAsync(Guid reportJobId, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<MiReportJob>> ClaimExpiringJobsAsync(int batchSize, CancellationToken cancellationToken = default);
+
     Task UpdateStatusAsync(
         Guid reportJobId,
         string status,
