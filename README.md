@@ -59,7 +59,7 @@ Registrations require `year` and `month`; deaths and imports require `year`.
 Jobs store encrypted JSON, with XLSX generated on retrieval. The synchronous
 `POST /api/v1/bff/mi/reports/{reportKey}` endpoint has been removed.
 
-Every minute, the cleanup worker claims up to 50 `complete` jobs whose `updated_at`
+Every 15 minutes, the cleanup worker on each replica will attempt to claim up to 50 `complete` jobs whose `updated_at`
 is at least 30 minutes old. Claims atomically set `expiring`, using PostgreSQL
 `FOR UPDATE SKIP LOCKED` so replicas do not clean up the same job. The worker deletes
 the internal encrypted JSON and any external XLSX, then marks the job `expired`.
