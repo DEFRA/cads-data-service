@@ -29,7 +29,7 @@ public class ReportCleanupTests(ReportCleanupFixture fixture)
     : IAsyncLifetime
 {
     private readonly List<Guid> _jobIds = [];
-    private CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 

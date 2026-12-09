@@ -76,7 +76,10 @@ public class ReportCleanupService(
             stage = "marking the job expired";
             await MarkJobAsExpired(services, job, cancellationToken);
 
-            logger.LogInformation("Report job {ReportJobId} expired.", job.ReportJobId);
+            if (logger.IsEnabled(LogLevel.Information))
+            {
+                logger.LogInformation("Report job {ReportJobId} expired.", job.ReportJobId);
+            }
         }
         catch (Exception ex)
         {
