@@ -35,7 +35,7 @@ public class ReportCleanupService(
     {
         var fileStore = services.GetRequiredService<IReportFileStore>();
         var key = job.S3Key;
-        if(key is null)
+        if (key is null)
         {
             var reportJobQueryBuilder = services.GetRequiredService<IReportJobQueryBuilder>();
             var reportJobType = reportJobQueryBuilder.Build(job).GetType();
