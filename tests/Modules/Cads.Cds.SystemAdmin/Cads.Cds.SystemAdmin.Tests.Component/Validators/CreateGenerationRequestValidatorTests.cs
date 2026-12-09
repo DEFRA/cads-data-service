@@ -9,22 +9,7 @@ public class CreateGenerationRequestValidatorTests
     private readonly CreateGenerationRequestValidator _sut = new();
 
     [Fact]
-    public void GivenBusinessKeysWithoutRowCount_WhenValidated_ShouldBeValid()
-    {
-        var request = new CreateGenerationRequest
-        {
-            Scenario = "test-scenario",
-            BatchId = 1,
-            BusinessKeys = [1m]
-        };
-
-        var result = _sut.Validate(request);
-
-        result.IsValid.Should().BeTrue();
-    }
-
-    [Fact]
-    public void GivenRowCountWithoutBusinessKeys_WhenValidated_ShouldBeValid()
+    public void GivenRowCountOnly_WhenValidated_ShouldBeValid()
     {
         var request = new CreateGenerationRequest
         {
@@ -39,13 +24,59 @@ public class CreateGenerationRequestValidatorTests
     }
 
     [Fact]
-    public void GivenBusinessKeysAndRowCount_WhenValidated_ShouldBeInvalid()
+    public void GivenUpdateBusinessKeysOnly_WhenValidated_ShouldBeValid()
     {
         var request = new CreateGenerationRequest
         {
             Scenario = "test-scenario",
-            BusinessKeys = [1m],
-            RowCount = 1
+            BatchId = 1,
+            UpdateBusinessKeys = [1m]
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void GivenDeleteBusinessKeysOnly_WhenValidated_ShouldBeValid()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            BatchId = 1,
+            DeleteBusinessKeys = [1m]
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void GivenRowCountWithUpdateAndDeleteBusinessKeys_WhenValidated_ShouldBeValid()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            BatchId = 1,
+            RowCount = 3,
+            UpdateBusinessKeys = [1m, 2m],
+            DeleteBusinessKeys = [3m]
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void GivenNoRowCountAndNoBusinessKeys_WhenValidated_ShouldBeInvalid()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            BatchId = 1
         };
 
         var result = _sut.Validate(request);
@@ -54,26 +85,30 @@ public class CreateGenerationRequestValidatorTests
     }
 
     [Fact]
-    public void GivenNeitherBusinessKeysNorRowCount_WhenValidated_ShouldBeInvalid()
+    public void GivenMissingScenario_WhenValidated_ShouldBeInvalid()
     {
         var request = new CreateGenerationRequest
         {
-            Scenario = "test-scenario"
+            Scenario = string.Empty,
+            BatchId = 1,
+            RowCount = 1
         };
 
         var result = _sut.Validate(request);
 
         result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(error => error.PropertyName == "Scenario");
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]
-    public void GivenNonPositiveRowCountWithoutBusinessKeys_WhenValidated_ShouldBeInvalid(int rowCount)
+    public void GivenNonPositiveRowCount_WhenValidated_ShouldBeInvalid(int rowCount)
     {
         var request = new CreateGenerationRequest
         {
             Scenario = "test-scenario",
+            BatchId = 1,
             RowCount = rowCount
         };
 
@@ -99,5 +134,103 @@ public class CreateGenerationRequestValidatorTests
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(error => error.PropertyName == "BatchId");
+    }
+
+    [Fact]
+    public void GivenEmptyUpdateBusinessKeys_WhenValidated_ShouldBeInvalid()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            BatchId = 1,
+            RowCount = 1,
+            UpdateBusinessKeys = []
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(error => error.PropertyName == "UpdateBusinessKeys");
+    }
+
+    [Fact]
+    public void GivenEmptyDeleteBusinessKeys_WhenValidated_ShouldBeInvalid()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            BatchId = 1,
+            RowCount = 1,
+            DeleteBusinessKeys = []
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(error => error.PropertyName == "DeleteBusinessKeys");
+    }
+
+    [Fact]
+    public void GivenDuplicateUpdateBusinessKeys_WhenValidated_ShouldBeInvalid()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            BatchId = 1,
+            UpdateBusinessKeys = [1m, 1m]
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(error => error.PropertyName == "UpdateBusinessKeys");
+    }
+
+    [Fact]
+    public void GivenDuplicateDeleteBusinessKeys_WhenValidated_ShouldBeInvalid()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            BatchId = 1,
+            DeleteBusinessKeys = [2m, 2m]
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(error => error.PropertyName == "DeleteBusinessKeys");
+    }
+
+    [Fact]
+    public void GivenSameKeyInUpdateAndDelete_WhenValidated_ShouldBeInvalid()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            BatchId = 1,
+            UpdateBusinessKeys = [1m, 2m],
+            DeleteBusinessKeys = [2m, 3m]
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeFalse();
+    }
+
+    [Fact]
+    public void GivenDistinctUpdateAndDeleteKeys_WhenValidated_ShouldBeValid()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "test-scenario",
+            BatchId = 1,
+            UpdateBusinessKeys = [1m, 2m],
+            DeleteBusinessKeys = [3m, 4m]
+        };
+
+        var result = _sut.Validate(request);
+
+        result.IsValid.Should().BeTrue();
     }
 }

@@ -55,8 +55,8 @@ public static class GenerationEndpointExtensions
             Scenario = request.Scenario,
             RowCount = request.RowCount,
             BatchId = request.BatchId,
-            BusinessKeys = request.BusinessKeys,
-            AudType = request.AudType,
+            UpdateBusinessKeys = request.UpdateBusinessKeys,
+            DeleteBusinessKeys = request.DeleteBusinessKeys
         };
 
         var result = await dispatcher.DispatchAsync(createGenerationRequestDto, cancellationToken);

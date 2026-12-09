@@ -164,7 +164,7 @@ public class ContentGeneratorTests
             .Returns("content");
 
         var businessKeysAllocator = new Mock<IBusinessKeysAllocator>();
-        var scenario = new CtLocationUpdateScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
+        var scenario = new CtLocationDailyDeltaScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
         var result = await scenario.ExecuteAsync(new CreateGenerationRequestDto
         {
             Scenario = scenario.Name,

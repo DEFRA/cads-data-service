@@ -12,7 +12,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 {
     private HttpClient _httpClient => apiContainerFixture.CreateBasicClient();
 
-    private static readonly string[] LocationBulkColumnHeaders =
+    private static readonly string[] s_locationBulkColumnHeaders =
     [
         "RECORD_TYPE", "RECORD_COUNT", "LOC_RECEIVE_PPAF_FLAG", "LOC_ID", "LOC_SLT_ID",
         "LOC_LTY_ID", "LOC_CTY_ID", "LOC_RECEIVE_LABELS_FLAG", "LOC_EFFECTIVE_FROM", "LOC_EFFECTIVE_TO",
@@ -22,7 +22,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         "LOC_VERSION"
     ];
 
-    private static readonly string[] LocationUpdateColumnHeaders =
+    private static readonly string[] s_locationDeltaColumnHeaders =
     [
         "RECORD_TYPE", "RECORD_COUNT", "LOC_RECEIVE_PPAF_FLAG", "LOC_ID", "LOC_SLT_ID",
         "LOC_LTY_ID", "LOC_CTY_ID", "LOC_RECEIVE_LABELS_FLAG", "LOC_EFFECTIVE_FROM", "LOC_EFFECTIVE_TO",
@@ -31,6 +31,83 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         "LOC_CURRENT_STATUS", "LOC_CURRENT_USER", "LOC_CURRENT_MODIFIED_DATE", "LOC_CURRENT_PID", "LOC_REASON_CODE",
         "LOC_VERSION", "LOC_AUD_ID", "LOC_AUD_TYPE", "LOC_AUD_DATETIME"
     ];
+
+    // # Get scenarios
+
+    [Fact]
+    public async Task GivenValidGetScenariosRequest_WhenCreateRequested_ShouldSucceed()
+    {
+        var response = await GenerationTestClient.GetScenarios(
+            _httpClient,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var dto = await GenerationTestClient.ReadDtoAsync<GetScenariosResponseDto>(
+            response,
+            TestContext.Current.CancellationToken);
+
+        dto.Should().NotBeNull();
+        dto.Scenarios.Should().NotBeEmpty();
+        dto.Scenarios.Should().HaveCount(2);
+        dto.Scenarios.First().Name.Should().Be("ct_location_bulk_scenario");
+        dto.Scenarios.First().TableName.Should().Be("ct_locations");
+        dto.Scenarios.Last().Name.Should().Be("ct_location_daily_delta_scenario");
+        dto.Scenarios.Last().TableName.Should().Be("ct_locations");
+    }
+
+    // # BULK
+
+    // ## BULK: Sad
+
+    [Fact]
+    public async Task GivenInvalidGenerationRequest_WhenCreateRequested_ShouldFail()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "invalid_scenario",
+        };
+
+        var response = await GenerationTestClient.CreateAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GivenInvalidBatchGenerationRequest_WhenCreateRequested_ShouldFail()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "ct_location_bulk_scenario",
+        };
+
+        var response = await GenerationTestClient.CreateAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GivenBulkRequestWithUpdateKeys_WhenCreateRequested_ShouldFail()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "ct_location_bulk_scenario",
+            BatchId = 2,
+            RowCount = 1,
+            UpdateBusinessKeys = [1]
+        };
+
+        var response = await GenerationTestClient.CreateAsync(_httpClient, request, TestContext.Current.CancellationToken);
+        response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    // ## BULK: Happy
 
     [Fact]
     public async Task GivenValidBatchGenerationRequest_WhenCreateRequested_ShouldSucceed()
@@ -81,7 +158,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         data.Should().NotBeNullOrEmpty();
         data.Count().Should().Be(10);
 
-        AssertColumnHeaders(columnHeader, content[2], LocationBulkColumnHeaders);
+        AssertColumnHeaders(columnHeader, content[2], s_locationBulkColumnHeaders);
 
         var footer = content[12];
         footer.Should().NotBeNullOrEmpty();
@@ -113,168 +190,66 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         AssertGeneratedBusinessKeysMatchRows(secondGeneration);
     }
 
+    // # DELTA
+
+    // # DELTA: Sad
+
     [Fact]
-    public async Task GivenInvalidBatchGenerationRequest_WhenCreateRequested_ShouldFail()
+    public async Task GivenUpdateAndDeleteOverlap_WhenCreateRequested_ShouldFail()
     {
         var request = new CreateGenerationRequest
         {
-            Scenario = "ct_location_bulk_scenario",
+            Scenario = "ct_location_daily_delta_scenario",
+            BatchId = 2,
+            UpdateBusinessKeys = [1],
+            DeleteBusinessKeys = [1]
         };
 
-        var response = await GenerationTestClient.CreateAsync(
-            _httpClient,
-            request,
-            TestContext.Current.CancellationToken);
-
+        var response = await GenerationTestClient.CreateAsync(_httpClient, request, TestContext.Current.CancellationToken);
         response.IsSuccessStatusCode.Should().BeFalse();
     }
 
+    // # DELTA: Happy
+
     [Fact]
-    public async Task GivenValidUpdateGenerationRequest_WhenCreateRequested_ShouldSucceed()
+    public async Task GivenMixedDailyDeltaRequest_WhenCreateRequested_ShouldContainInsertUpdateAndDeleteRows()
     {
         var request = new CreateGenerationRequest
         {
-            Scenario = "ct_location_update_scenario",
-            BatchId = 1,
-            BusinessKeys = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+            Scenario = "ct_location_daily_delta_scenario",
+            BatchId = 2,
+            RowCount = 2,
+            UpdateBusinessKeys = [900000004, 900000005],
+            DeleteBusinessKeys = [900000006]
         };
 
-        var response = await GenerationTestClient.CreateAsync(
-            _httpClient,
-            request,
-            TestContext.Current.CancellationToken);
-
+        var response = await GenerationTestClient.CreateAsync(_httpClient, request, TestContext.Current.CancellationToken);
         response.IsSuccessStatusCode.Should().BeTrue();
 
-        var dto = await GenerationTestClient.ReadDtoAsync(
-            response,
-            TestContext.Current.CancellationToken);
+        var dto = await GenerationTestClient.ReadDtoAsync(response, TestContext.Current.CancellationToken);
 
-        dto.Should().NotBeNull();
-        dto.FileName.Should().NotBeNullOrEmpty();
         dto.FileName.Should().Contain("CT_LOCATIONS");
         dto.FileName.Should().Contain("ETE");
+        dto.InsertedBusinessKeys.Should().HaveCount(2);
+        dto.BusinessKeys.Should().HaveCount(5);
+        dto.BusinessKeys.Skip(2).Should().Equal(900000004m, 900000005m, 900000006m);
 
-        dto.GroupKey.Should().NotBeNullOrEmpty();
-        dto.GroupKey.Should().Contain("CT_LOCATIONS");
-        dto.GroupKey.Should().Contain("ETE");
+        var lines = dto.Content.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        lines.Should().HaveCount(2 + 5 + 1);
 
-        dto.BusinessKeys.Should().NotBeNull();
-        dto.BusinessKeys.Should().HaveCount(10);
+        AssertColumnHeaders(lines[1].TrimEnd('\r'), lines[2].TrimEnd('\r'), s_locationDeltaColumnHeaders);
 
-        var content = dto.Content.Split("\n");
+        var columns = lines[1].TrimEnd('\r').Split('|');
+        var audTypeIndex = Array.IndexOf(columns, "LOC_AUD_TYPE");
 
-        content.Should().NotBeNull();
-        content.Length.Should().Be(13);
+        var auditTypes = lines
+            .Where(l => l.StartsWith("D|", StringComparison.Ordinal))
+            .Select(l => l.TrimEnd('\r').Split('|')[audTypeIndex]);
 
-        var header = content[0];
-        header.Should().NotBeNullOrEmpty();
-        header.Should().Contain("H|");
-
-        var columnHeader = content[1];
-        columnHeader.Should().NotBeNullOrEmpty();
-        columnHeader.Should().Contain("C|");
-
-        var data = content.Where(i => i.StartsWith("D|"));
-        data.Should().NotBeNullOrEmpty();
-        data.Count().Should().Be(10);
-
-        AssertColumnHeaders(columnHeader, content[2], LocationUpdateColumnHeaders);
-
-        var footer = content[12];
-        footer.Should().NotBeNullOrEmpty();
-        footer.Should().Contain("T|");
+        auditTypes.Should().Equal("I", "I", "U", "U", "D");
     }
 
-    [Fact]
-    public async Task GivenValidUpdateGenerationRequest_SetBusinessKeys_WhenCreateRequested_ShouldSucceed()
-    {
-        var request = new CreateGenerationRequest
-        {
-            Scenario = "ct_location_update_scenario",
-            BatchId = 1,
-            BusinessKeys = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
-        };
-
-        var response = await GenerationTestClient.CreateAsync(
-            _httpClient,
-            request,
-            TestContext.Current.CancellationToken);
-
-        response.IsSuccessStatusCode.Should().BeTrue();
-
-        var dto = await GenerationTestClient.ReadDtoAsync(
-            response,
-            TestContext.Current.CancellationToken);
-
-        dto.Should().NotBeNull();
-        dto.FileName.Should().NotBeNullOrEmpty();
-        dto.FileName.Should().Contain("CT_LOCATIONS");
-        dto.FileName.Should().Contain("ETE");
-
-        dto.GroupKey.Should().NotBeNullOrEmpty();
-        dto.GroupKey.Should().Contain("CT_LOCATIONS");
-        dto.GroupKey.Should().Contain("ETE");
-
-        dto.BusinessKeys.Should().NotBeNull();
-        dto.BusinessKeys.Should().HaveCount(10);
-
-        var content = dto.Content.Split("\n");
-
-        content.Should().NotBeNull();
-        content.Length.Should().Be(13);
-
-        var header = content[0];
-        header.Should().NotBeNullOrEmpty();
-        header.Should().Contain("H|");
-
-        var columnHeader = content[1];
-        columnHeader.Should().NotBeNullOrEmpty();
-        columnHeader.Should().Contain("C|");
-
-        var data = content.Where(i => i.StartsWith("D|"));
-        data.Should().NotBeNullOrEmpty();
-        data.Count().Should().Be(10);
-
-        AssertColumnHeaders(columnHeader, content[2], LocationUpdateColumnHeaders);
-
-        var footer = content[12];
-        footer.Should().NotBeNullOrEmpty();
-        footer.Should().Contain("T|");
-    }
-
-    [Fact]
-    public async Task GivenInvalidUpdateGenerationRequest_WhenCreateRequested_ShouldFail()
-    {
-        var request = new CreateGenerationRequest
-        {
-            Scenario = "ct_location_update_scenario",
-        };
-
-        var response = await GenerationTestClient.CreateAsync(
-            _httpClient,
-            request,
-            TestContext.Current.CancellationToken);
-
-        response.IsSuccessStatusCode.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task GivenInvalidGenerationRequest_WhenCreateRequested_ShouldFail()
-    {
-        var request = new CreateGenerationRequest
-        {
-            Scenario = "invalid_scenario",
-        };
-
-        var response = await GenerationTestClient.CreateAsync(
-            _httpClient,
-            request,
-            TestContext.Current.CancellationToken);
-
-        response.IsSuccessStatusCode.Should().BeFalse();
-    }
-
+    // # Private methods
     private async Task<CreateGenerationResponseDto> GenerateBulkAsync(int batchId, int rowCount)
     {
         var request = new CreateGenerationRequest
@@ -320,27 +295,5 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 
         var dataColumns = dataRow.Split('|');
         dataColumns.Should().HaveCount(expectedColumns.Length);
-    }
-
-    [Fact]
-    public async Task GivenValidGetScenariosRequest_WhenCreateRequested_ShouldSucceed()
-    {
-        var response = await GenerationTestClient.GetScenarios(
-            _httpClient,
-            TestContext.Current.CancellationToken);
-
-        response.IsSuccessStatusCode.Should().BeTrue();
-
-        var dto = await GenerationTestClient.ReadDtoAsync<GetScenariosResponseDto>(
-            response,
-            TestContext.Current.CancellationToken);
-
-        dto.Should().NotBeNull();
-        dto.Scenarios.Should().NotBeEmpty();
-        dto.Scenarios.Should().HaveCount(2);
-        dto.Scenarios.First().Name.Should().Be("ct_location_bulk_scenario");
-        dto.Scenarios.First().TableName.Should().Be("ct_locations");
-        dto.Scenarios.Last().Name.Should().Be("ct_location_update_scenario");
-        dto.Scenarios.Last().TableName.Should().Be("ct_locations");
     }
 }

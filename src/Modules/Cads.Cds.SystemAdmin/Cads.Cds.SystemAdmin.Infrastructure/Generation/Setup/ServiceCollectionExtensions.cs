@@ -27,7 +27,7 @@ public static class ServiceCollectionExtensions
     private static void RegisterScenarios(this IServiceCollection services)
     {
         services.AddTransient<IGenerationScenario, CtLocationBulkScenario>();
-        services.AddTransient<IGenerationScenario, CtLocationUpdateScenario>();
+        services.AddTransient<IGenerationScenario, CtLocationDailyDeltaScenario>();
     }
 
     private static void RegisterUtils(this IServiceCollection services)
