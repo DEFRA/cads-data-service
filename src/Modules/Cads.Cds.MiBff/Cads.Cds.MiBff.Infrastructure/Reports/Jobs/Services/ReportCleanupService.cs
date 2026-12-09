@@ -29,7 +29,7 @@ public class ReportCleanupService(
             await CleanupAsync(job, cancellationToken);
         }
     }
-    
+
     private async Task DeleteInternalQueryData(IServiceProvider services, MiReportJob job,
         CancellationToken cancellationToken)
     {
