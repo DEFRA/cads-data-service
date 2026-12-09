@@ -81,7 +81,7 @@ public class ReportCleanupService(
         catch (Exception ex)
         {
             var error = $"Report cleanup failed while {stage}: {ex.Message}";
-            if(logger.IsEnabled(LogLevel.Error))
+            if (logger.IsEnabled(LogLevel.Error))
             {
                 logger.LogError(ex, "Report job {ReportJobId}: {CleanupError}", job.ReportJobId, error);
             }
