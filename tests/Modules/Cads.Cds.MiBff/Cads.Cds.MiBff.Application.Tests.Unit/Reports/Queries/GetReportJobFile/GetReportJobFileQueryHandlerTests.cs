@@ -5,6 +5,7 @@ using Cads.Cds.MiBff.Application.Reports.Jobs;
 using Cads.Cds.MiBff.Application.Reports.Queries.GetReportJobFile;
 using Cads.Cds.MiBff.Application.Reports.Routing.Abstractions;
 using Cads.Cds.MiBff.Application.Reports.Storage;
+using Cads.Cds.MiBff.Application.Uow;
 using Cads.Cds.MiBff.Core.Domain.Entities;
 using Cads.Cds.MiBff.Core.Domain.Repositories;
 using Cads.Cds.MiBff.Core.DTOs.Reports;
@@ -23,6 +24,7 @@ public class GetReportJobFileQueryHandlerTests
     private readonly Mock<IReportKeyModelRegistry> _modelRegistryMock = new();
     private readonly Mock<IOpenXmlReportGenerator> _generatorMock = new();
     private readonly Mock<ICadsMiReportPublisher> _reportPublisherMock = new();
+    private readonly Mock<IMiBffUnitOfWork> _unitOfWorkMock = new();
 
     private readonly Guid _jobId = Guid.NewGuid();
     private const string ReportKey = GetGbCattleDeathsQuery.ExpectedKey;
@@ -31,6 +33,13 @@ public class GetReportJobFileQueryHandlerTests
     public GetReportJobFileQueryHandlerTests()
     {
         _queryBuilderMock.Setup(b => b.Build(It.IsAny<MiReportJob>())).Returns(Query);
+        _repositoryMock
+            .Setup(r => r.GetByReportJobIdForUpdateAsync(_jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MiReportJob { Status = ReportJobStatus.Complete });
+        _unitOfWorkMock
+            .Setup(u => u.ExecuteInTransactionAsync(
+                It.IsAny<Func<CancellationToken, Task<ReportDownloadLink>>>(), It.IsAny<CancellationToken>()))
+            .Returns((Func<CancellationToken, Task<ReportDownloadLink>> operation, CancellationToken ct) => operation(ct));
     }
 
     private GetReportJobFileQueryHandler CreateSut() => new(
@@ -39,7 +48,8 @@ public class GetReportJobFileQueryHandlerTests
         _fileStoreMock.Object,
         _modelRegistryMock.Object,
         _generatorMock.Object,
-        _reportPublisherMock.Object);
+        _reportPublisherMock.Object,
+        _unitOfWorkMock.Object);
 
     private void SeedJob(string status = ReportJobStatus.Complete, string reportKey = ReportKey) =>
         _repositoryMock
@@ -102,6 +112,8 @@ public class GetReportJobFileQueryHandlerTests
     [InlineData(ReportJobStatus.Pending)]
     [InlineData(ReportJobStatus.Processing)]
     [InlineData(ReportJobStatus.Failed)]
+    [InlineData(ReportJobStatus.Expiring)]
+    [InlineData(ReportJobStatus.Expired)]
     public async Task Handle_WithIncompleteJob_ThrowsNonRetryable(string status)
     {
         SeedJob(status: status);
@@ -286,5 +298,30 @@ public class GetReportJobFileQueryHandlerTests
         _generatorMock.Verify(g => g.Generate(It.Is<List<MiDeathSummary>>(d => d.Count == 1 && d[0].DeathYear == 2024)), Times.Once);
         _reportPublisherMock.Verify(
             p => p.PublishXlsxAsync(ReportKey, _jobId, xlsxBytes, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(ReportJobStatus.Expiring)]
+    [InlineData(ReportJobStatus.Expired)]
+    [InlineData(ReportJobStatus.Failed)]
+    public async Task Handle_WhenCleanupClaimsJobDuringXlsxGeneration_DoesNotPublish(string status)
+    {
+        SeedJob();
+        SeedModelType(typeof(MiDeathSummary));
+        SeedStoredBytes("[]"u8.ToArray());
+        _generatorMock.Setup(g => g.Generate(It.IsAny<List<MiDeathSummary>>()))
+            .Returns(new MemoryStream([1, 2, 3]));
+        _repositoryMock.Setup(r => r.GetByReportJobIdForUpdateAsync(_jobId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new MiReportJob { Status = status });
+
+        var act = () => CreateSut().Handle(
+            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Xlsx },
+            TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<NonRetryableException>().WithMessage($"Report job {_jobId} is not complete.");
+        _unitOfWorkMock.Verify(u => u.ExecuteInTransactionAsync(
+            It.IsAny<Func<CancellationToken, Task<ReportDownloadLink>>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _reportPublisherMock.Verify(p => p.PublishXlsxAsync(
+            It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<MemoryStream>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

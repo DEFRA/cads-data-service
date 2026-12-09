@@ -33,6 +33,19 @@ public class CadsMiReportPublisher(IS3ClientFactory s3ClientFactory, MiBffStorag
 
     private static string BuildKey(string reportKey, Guid jobId) => $"reports/{reportKey}/{jobId}/{reportKey}.xlsx";
 
+    public async Task DeleteXlsxAsync(string reportKey, Guid jobId, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reportKey);
+
+        var client = s3ClientFactory.GetClientInfo<CadsMiReportStorageClient>();
+
+        await client.Client.DeleteObjectAsync(new DeleteObjectRequest
+        {
+            BucketName = client.BucketName,
+            Key = BuildKey(reportKey, jobId)
+        }, cancellationToken);
+    }
+
     private static async Task<bool> ExistsAsync(IAmazonS3 client, string bucket, string key, CancellationToken cancellationToken)
     {
         try

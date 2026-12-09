@@ -25,5 +25,6 @@ public static class ReportJobStatus
     public const string Processing = "processing";
     public const string Complete = "complete";
     public const string Failed = "failed";
+    public const string Expiring = "expiring";
     public const string Expired = "expired";
 }
