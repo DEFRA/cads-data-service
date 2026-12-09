@@ -7,9 +7,10 @@ public class ReportCleanupBackgroundService(
     ReportCleanupService cleanupService,
     ILogger<ReportCleanupBackgroundService> logger) : BackgroundService
 {
+    private static int PollingIntervalInMinutes => 15;
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(PollingIntervalInMinutes));
 
         try
         {
