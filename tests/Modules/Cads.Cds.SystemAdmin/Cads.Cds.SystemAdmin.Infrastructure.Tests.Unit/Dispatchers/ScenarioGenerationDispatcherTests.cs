@@ -98,7 +98,7 @@ public class ScenarioGenerationDispatcherTests
         mockScenarioOrchestrator
             .Setup(x => x.ExecuteAsync(It.IsAny<ScenarioDependencyDto>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((ScenarioDependencyDto d, CancellationToken _) =>
-                [Response($"{d.Root.Scenario}.csv", [d.Root.RowCount])]);
+                [Response($"{d.Root.Scenario}.csv", [d.Root.RowCount.GetValueOrDefault()])]);
         var dispatcher = new ScenarioGenerationDispatcher([mockScenario.Object], mockScenarioOrchestrator.Object);
 
         var results = await dispatcher.DispatchBatchAsync(

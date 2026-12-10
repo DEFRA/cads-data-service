@@ -43,9 +43,14 @@ public sealed class ScenarioOrchestrator(
 
         var rowCount = node.ParentKeyProperty is null
             ? node.RowCount
-            : checked(parentKeys.Count * node.RowCount);
+            : checked(parentKeys.Count * node.RowCount.GetValueOrDefault());
 
-        var keys = await keyAllocator.AllocateAsync(rowCount, ct);
+        var keys = node.BusinessKeys;
+
+        if (keys == null)
+        {
+            keys = await keyAllocator.AllocateAsync(rowCount.GetValueOrDefault(), ct);
+        }
 
         var rows = keys.Select((key, index) =>
         {
@@ -53,7 +58,7 @@ public sealed class ScenarioOrchestrator(
 
             if (node.ParentKeyProperty is { } parentKeyProperty)
             {
-                var parentIndex = index / node.RowCount;
+                var parentIndex = index / node.RowCount.GetValueOrDefault();
                 foreignKeys[parentKeyProperty] = parentKeys[parentIndex];
             }
 
@@ -70,12 +75,12 @@ public sealed class ScenarioOrchestrator(
 
         results.Add(
             await scenario.ExecuteAsync(request, new GenerationContext(rows), ct));
- 
+
         foreach (var child in node.Children ?? [])
         {
             await GenerateNodeAsync(
                 child,
-                parentKeys: keys,
+                parentKeys: [.. keys],
                 results,
                 ct);
         }

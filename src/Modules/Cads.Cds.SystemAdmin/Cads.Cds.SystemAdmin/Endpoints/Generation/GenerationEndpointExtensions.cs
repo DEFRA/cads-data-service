@@ -22,7 +22,7 @@ public static class GenerationEndpointExtensions
     {
         const string generationRouteSegment = "/generation";
 
-        const string generationScenariosRouteSegment = generationRouteSegment  + "/scenarios";
+        const string generationScenariosRouteSegment = generationRouteSegment + "/scenarios";
 
         const string generationDependenciesRouteSegment = generationRouteSegment + "/dependencies";
 

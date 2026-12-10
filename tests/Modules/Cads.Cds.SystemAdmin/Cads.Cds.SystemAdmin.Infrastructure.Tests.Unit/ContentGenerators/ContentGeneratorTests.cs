@@ -49,10 +49,10 @@ public class ContentGeneratorTests
         var keys = new[] { 100m, 101m };
         var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
         var result = contentGenerator.Generate(
-            new CreateGenerationRequestDto 
-            { 
-                Scenario = "Bulk", 
-                BusinessKeys = keys 
+            new CreateGenerationRequestDto
+            {
+                Scenario = "Bulk",
+                BusinessKeys = keys
             },
             new GenerationContext(rows),
             seed: 123);
@@ -93,12 +93,12 @@ public class ContentGeneratorTests
         var keys = new[] { 100m };
         var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
         var result = contentGenerator.Generate(
-            new CreateGenerationRequestDto 
-            { 
-                Scenario = "Bulk", 
-                BusinessKeys = keys 
+            new CreateGenerationRequestDto
+            {
+                Scenario = "Bulk",
+                BusinessKeys = keys
             },
-            new GenerationContext(rows), 
+            new GenerationContext(rows),
             seed: 123);
 
         var first = result[0];
@@ -142,7 +142,7 @@ public class ContentGeneratorTests
                 RowCount = 2,
                 BatchId = 123
             },
-            new GenerationContext(rows), 
+            new GenerationContext(rows),
             TestContext.Current.CancellationToken);
 
         Assert.Equal("CTSM_CADS_PROD_BULK_00123_004_CT_LOCATION_2026-08-23-092214.CSV", result.FileName);
@@ -188,7 +188,7 @@ public class ContentGeneratorTests
             .Returns("content");
 
         var businessKeysAllocator = new Mock<IBusinessKeysAllocator>();
-        var keys = new [] { 100m, 101m };
+        var keys = new[] { 100m, 101m };
         var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
         var scenario = new CtLocationUpdateScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
         var result = await scenario.ExecuteAsync(
@@ -197,7 +197,7 @@ public class ContentGeneratorTests
                 Scenario = scenario.Name,
                 BusinessKeys = keys
             },
-             new GenerationContext(rows), 
+             new GenerationContext(rows),
             TestContext.Current.CancellationToken);
 
         Assert.Equal("CTSM_CADS_PROD_BULK_00003_004_CT_LOCATION_2026-08-23-092214.CSV", result.FileName);
@@ -260,20 +260,20 @@ public class ContentGeneratorTests
         var keys = new[] { 100m, 101m };
         var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
         var result1 = contentGenerator1.Generate(
-            new CreateGenerationRequestDto 
-            { 
-                Scenario = "Bulk", 
-                BusinessKeys = keys 
-            }, 
-            new GenerationContext(rows), 
+            new CreateGenerationRequestDto
+            {
+                Scenario = "Bulk",
+                BusinessKeys = keys
+            },
+            new GenerationContext(rows),
             seed: 123);
         var result2 = contentGenerator2.Generate(
-            new CreateGenerationRequestDto 
-            { 
-                Scenario = "Bulk", 
-                BusinessKeys = keys 
-            }, 
-            new GenerationContext(rows), 
+            new CreateGenerationRequestDto
+            {
+                Scenario = "Bulk",
+                BusinessKeys = keys
+            },
+            new GenerationContext(rows),
             seed: 123);
 
         // pairwise compare every item
@@ -334,12 +334,12 @@ public class ContentGeneratorTests
         var keys = new[] { 100m, 101m };
         var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
         var result = contentCenerator.Generate(
-            new CreateGenerationRequestDto 
-            { 
-                Scenario = "Bulk", 
-                BusinessKeys = keys 
-            }, 
-            new GenerationContext(rows), 
+            new CreateGenerationRequestDto
+            {
+                Scenario = "Bulk",
+                BusinessKeys = keys
+            },
+            new GenerationContext(rows),
             seed: 123);
 
         Assert.Equal(2, result.Count);
@@ -384,12 +384,12 @@ public class ContentGeneratorTests
         var keys = new[] { 200m };
         var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
         var result = contentCenerator.Generate(
-            new CreateGenerationRequestDto 
-            { 
-                Scenario = "Bulk", 
-                BusinessKeys = keys 
-            }, 
-            new GenerationContext(rows), 
+            new CreateGenerationRequestDto
+            {
+                Scenario = "Bulk",
+                BusinessKeys = keys
+            },
+            new GenerationContext(rows),
             seed: 456);
 
         var first = result[0];

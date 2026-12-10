@@ -89,9 +89,9 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
     }
 
     [Fact]
-    public async Task GivenBulkGenerationRequest_WhenGenerated_ShouldWriteAllocatedSequenceKeysToRows()
+    public async Task GivenLocationBulkGenerationRequest_WhenGenerated_ShouldWriteAllocatedSequenceKeysToRows()
     {
-        var generation = await GenerateBulkAsync(batchId: 321, rowCount: 3);
+        var generation = await GenerateLocationBulkAsync(batchId: 321, rowCount: 3);
         var businessKeys = generation.BusinessKeys.ToArray();
 
         businessKeys.Should().HaveCount(3);
@@ -101,10 +101,22 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
     }
 
     [Fact]
-    public async Task GivenMultipleBulkGenerationRequests_WhenGenerated_ShouldAllocateNewSequenceKeys()
+    public async Task GivenLocationIdentifierBulkGenerationRequest_WhenGenerated_ShouldWriteAllocatedSequenceKeysToRows()
     {
-        var firstGeneration = await GenerateBulkAsync(batchId: 322, rowCount: 3);
-        var secondGeneration = await GenerateBulkAsync(batchId: 323, rowCount: 3);
+        var generation = await GenerateLocationIdentifierBulkAsync(batchId: 321, rowCount: 3);
+        var businessKeys = generation.BusinessKeys.ToArray();
+
+        businessKeys.Should().HaveCount(3);
+        businessKeys.Should().OnlyHaveUniqueItems();
+        businessKeys.Should().BeInAscendingOrder();
+        AssertGeneratedBusinessKeysMatchRows(generation);
+    }
+
+    [Fact]
+    public async Task GivenMultipleLocationBulkGenerationRequests_WhenGenerated_ShouldAllocateNewSequenceKeys()
+    {
+        var firstGeneration = await GenerateLocationBulkAsync(batchId: 322, rowCount: 3);
+        var secondGeneration = await GenerateLocationBulkAsync(batchId: 323, rowCount: 3);
         var firstBusinessKeys = firstGeneration.BusinessKeys.ToArray();
         var secondBusinessKeys = secondGeneration.BusinessKeys.ToArray();
 
@@ -114,7 +126,20 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
     }
 
     [Fact]
-    public async Task GivenInvalidBatchGenerationRequest_WhenCreateRequested_ShouldFail()
+    public async Task GivenMultipleLocationIdentifierBulkGenerationRequests_WhenGenerated_ShouldAllocateNewSequenceKeys()
+    {
+        var firstGeneration = await GenerateLocationIdentifierBulkAsync(batchId: 322, rowCount: 3);
+        var secondGeneration = await GenerateLocationIdentifierBulkAsync(batchId: 323, rowCount: 3);
+        var firstBusinessKeys = firstGeneration.BusinessKeys.ToArray();
+        var secondBusinessKeys = secondGeneration.BusinessKeys.ToArray();
+
+        secondBusinessKeys.Should().OnlyContain(key => key > firstBusinessKeys.Max());
+        AssertGeneratedBusinessKeysMatchRows(firstGeneration);
+        AssertGeneratedBusinessKeysMatchRows(secondGeneration);
+    }
+
+    [Fact]
+    public async Task GivenInvalidLocationBulkGenerationRequest_WhenCreateRequested_ShouldFail()
     {
         var request = new CreateGenerationRequest
         {
@@ -130,7 +155,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
     }
 
     [Fact]
-    public async Task GivenValidUpdateGenerationRequest_WhenCreateRequested_ShouldSucceed()
+    public async Task GivenValidLocationUpdateGenerationRequest_WhenCreateRequested_ShouldSucceed()
     {
         var request = new CreateGenerationRequest
         {
@@ -187,7 +212,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
     }
 
     [Fact]
-    public async Task GivenValidUpdateGenerationRequest_SetBusinessKeys_WhenCreateRequested_ShouldSucceed()
+    public async Task GivenValidLocationUpdateGenerationRequest_SetBusinessKeys_WhenCreateRequested_ShouldSucceed()
     {
         var request = new CreateGenerationRequest
         {
@@ -244,7 +269,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
     }
 
     [Fact]
-    public async Task GivenInvalidUpdateGenerationRequest_WhenCreateRequested_ShouldFail()
+    public async Task GivenInvalidLocationUpdateGenerationRequest_WhenCreateRequested_ShouldFail()
     {
         var request = new CreateGenerationRequest
         {
@@ -275,7 +300,29 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         response.IsSuccessStatusCode.Should().BeFalse();
     }
 
-    private async Task<CreateGenerationResponseDto> GenerateBulkAsync(int batchId, int rowCount)
+    private async Task<CreateGenerationResponseDto> GenerateLocationIdentifierBulkAsync(int batchId, int rowCount)
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "ct_location_identifier_bulk_scenario",
+            RowCount = rowCount,
+            BatchId = batchId
+        };
+
+        var response = await GenerationTestClient.CreateAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        return await GenerationTestClient.ReadDtoAsync(
+            response,
+            TestContext.Current.CancellationToken)
+            ?? throw new InvalidOperationException("Generation response did not contain a result.");
+    }
+
+    private async Task<CreateGenerationResponseDto> GenerateLocationBulkAsync(int batchId, int rowCount)
     {
         var request = new CreateGenerationRequest
         {

@@ -7,7 +7,7 @@ public sealed record GenerationRowContext(
 public class GenerationContext
 {
     public static GenerationContext Empty { get; } = new GenerationContext();
-    public IReadOnlyList<GenerationRowContext> Rows { get; init; } = [];  
+    public IReadOnlyList<GenerationRowContext> Rows { get; init; } = [];
     public GenerationContext() { }
 
     public GenerationContext(IReadOnlyList<GenerationRowContext> rows)

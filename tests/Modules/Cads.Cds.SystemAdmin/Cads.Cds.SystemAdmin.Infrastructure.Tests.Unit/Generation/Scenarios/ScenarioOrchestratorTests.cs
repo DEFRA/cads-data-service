@@ -87,7 +87,7 @@ public class ScenarioOrchestratorTests
             7,
             Children:
             [
-                new ScenarioDependencyNodeDto("Child", 2, 8, "ParentId")
+                new ScenarioDependencyNodeDto("Child", 2, 8, ParentKeyProperty: "ParentId")
             ]));
 
         var results = await sut.ExecuteAsync(request, CancellationToken.None);

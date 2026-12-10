@@ -12,7 +12,8 @@ public class ScenarioFactory
             Root: new ScenarioDependencyNodeDto(
                 Scenario: request.Scenario,
                 BatchId: request.BatchId,
-                RowCount: request.RowCount.GetValueOrDefault()
+                RowCount: request.RowCount,
+                BusinessKeys: request.BusinessKeys
             ));
     }
 
@@ -20,7 +21,7 @@ public class ScenarioFactory
     {
         System.ArgumentNullException.ThrowIfNull(request);
 
-        switch(request.Scenario)
+        switch (request.Scenario)
         {
             case "ct_location_bulk_scenario":
                 var dependencyOverride = request.DependencyOverrides is not null
@@ -30,21 +31,24 @@ public class ScenarioFactory
 
                 return new ScenarioDependencyDto(
                     Root: new ScenarioDependencyNodeDto(
-                        Scenario: "ct_location_bulk_scenario",
+                        Scenario: request.Scenario,
                         BatchId: request.BatchId,
-                        RowCount: request.RowCount.GetValueOrDefault(),
+                        RowCount: request.RowCount,
+                        BusinessKeys: request.BusinessKeys,
                         Children:
                         [
                             new ScenarioDependencyNodeDto(
                                 Scenario: "ct_location_identifier_bulk_scenario",
                                 BatchId: dependencyOverride?.BatchId ?? request.BatchId,
-                                RowCount: dependencyOverride?.RowCount ?? request.RowCount.GetValueOrDefault(),
+                                RowCount: dependencyOverride?.RowCount ?? request.RowCount,
+                                BusinessKeys: dependencyOverride?.BusinessKeys,
                                 ParentKeyProperty: "LidLocId",
                                 Children: []
                             )
                         ]));
             default:
                 throw new System.ArgumentException($"Unknown scenario: {request.Scenario}");
-        };
+        }
+        ;
     }
 }
