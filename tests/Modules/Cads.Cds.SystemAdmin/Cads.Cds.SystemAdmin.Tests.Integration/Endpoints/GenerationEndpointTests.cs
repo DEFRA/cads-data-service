@@ -97,7 +97,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         businessKeys.Should().HaveCount(3);
         businessKeys.Should().OnlyHaveUniqueItems();
         businessKeys.Should().BeInAscendingOrder();
-        AssertGeneratedBusinessKeysMatchRows(generation);
+        AssertGeneratedBusinessKeysMatchRows(generation, "LOC_ID");
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         businessKeys.Should().HaveCount(3);
         businessKeys.Should().OnlyHaveUniqueItems();
         businessKeys.Should().BeInAscendingOrder();
-        AssertGeneratedBusinessKeysMatchRows(generation);
+        AssertGeneratedBusinessKeysMatchRows(generation, "LID_ID");
     }
 
     [Fact]
@@ -121,8 +121,8 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         var secondBusinessKeys = secondGeneration.BusinessKeys.ToArray();
 
         secondBusinessKeys.Should().OnlyContain(key => key > firstBusinessKeys.Max());
-        AssertGeneratedBusinessKeysMatchRows(firstGeneration);
-        AssertGeneratedBusinessKeysMatchRows(secondGeneration);
+        AssertGeneratedBusinessKeysMatchRows(firstGeneration, "LOC_ID");
+        AssertGeneratedBusinessKeysMatchRows(secondGeneration, "LOC_ID");
     }
 
     [Fact]
@@ -134,8 +134,8 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         var secondBusinessKeys = secondGeneration.BusinessKeys.ToArray();
 
         secondBusinessKeys.Should().OnlyContain(key => key > firstBusinessKeys.Max());
-        AssertGeneratedBusinessKeysMatchRows(firstGeneration);
-        AssertGeneratedBusinessKeysMatchRows(secondGeneration);
+        AssertGeneratedBusinessKeysMatchRows(firstGeneration, "LID_ID");
+        AssertGeneratedBusinessKeysMatchRows(secondGeneration, "LID_ID");
     }
 
     [Fact]
@@ -344,11 +344,11 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
             ?? throw new InvalidOperationException("Generation response did not contain a result.");
     }
 
-    private static void AssertGeneratedBusinessKeysMatchRows(CreateGenerationResponseDto generation)
+    private static void AssertGeneratedBusinessKeysMatchRows(CreateGenerationResponseDto generation, string businessKeyColumn)
     {
         var lines = generation.Content.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         var headerColumns = lines[1].TrimEnd('\r').Split('|');
-        var businessKeyColumnIndex = Array.IndexOf(headerColumns, "LOC_ID");
+        var businessKeyColumnIndex = Array.IndexOf(headerColumns, businessKeyColumn);
         businessKeyColumnIndex.Should().BeGreaterThan(0);
 
         var generatedBusinessKeys = lines
