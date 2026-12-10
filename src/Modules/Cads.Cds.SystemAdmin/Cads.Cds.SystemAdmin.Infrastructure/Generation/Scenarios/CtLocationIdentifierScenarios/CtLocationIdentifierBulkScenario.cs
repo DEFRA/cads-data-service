@@ -41,15 +41,19 @@ public class CtLocationIdentifierBulkScenario(
         {
             entity.LidId = row.BusinessKey;
 
-            if (!row.ForeignKeys.TryGetValue(
-                nameof(CtLocationIdentifier.LidLocId),
-                out var parentLocationId))
+            if (row.ForeignKeys.Count > 0)
             {
-                throw new GenerationValidationException(
-                    $"Missing parent key '{nameof(CtLocationIdentifier.LidLocId)}'.");
+                if (!row.ForeignKeys.TryGetValue(
+                    nameof(CtLocationIdentifier.LidLocId),
+                    out var parentLocationId))
+                {
+                    throw new GenerationValidationException(
+                        $"Missing parent key '{nameof(CtLocationIdentifier.LidLocId)}'.");
+                }
+
+                entity.LidLocId = parentLocationId;
             }
 
-            entity.LidLocId = parentLocationId;
             return entity;
         };
 

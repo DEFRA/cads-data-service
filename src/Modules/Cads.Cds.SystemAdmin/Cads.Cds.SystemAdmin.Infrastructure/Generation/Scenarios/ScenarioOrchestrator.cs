@@ -20,12 +20,12 @@ public sealed class ScenarioOrchestrator(
         = scenarios.ToDictionary(s => s.Name, StringComparer.OrdinalIgnoreCase);
 
     public async Task<IReadOnlyList<CreateGenerationResponseDto>>
-        ExecuteAsync(ScenarioDependencyDto request, CancellationToken ct)
+        ExecuteAsync(ScenarioDependencyDto scenarioDependencyDto, CancellationToken ct)
     {
         var results = new List<CreateGenerationResponseDto>();
 
         await GenerateNodeAsync(
-            request.Root,
+            scenarioDependencyDto.Root,
             parentKeys: [],
             results,
             ct);
@@ -34,18 +34,18 @@ public sealed class ScenarioOrchestrator(
     }
 
     private async Task GenerateNodeAsync(
-        ScenarioDependencyNodeDto node,
+        ScenarioDependencyNodeDto scenarioDependencyNodeDto,
         IReadOnlyList<decimal> parentKeys,
         IList<CreateGenerationResponseDto> results,
         CancellationToken ct)
     {
-        var scenario = GetScenario(node.Scenario);
+        var scenario = GetScenario(scenarioDependencyNodeDto.Scenario);
 
-        var rowCount = node.ParentKeyProperty is null
-            ? node.RowCount
-            : checked(parentKeys.Count * node.RowCount.GetValueOrDefault());
+        var rowCount = scenarioDependencyNodeDto.ParentKeyProperty is null
+            ? scenarioDependencyNodeDto.RowCount
+            : checked(parentKeys.Count * scenarioDependencyNodeDto.RowCount.GetValueOrDefault());
 
-        var keys = node.BusinessKeys;
+        var keys = scenarioDependencyNodeDto.BusinessKeys;
 
         if (keys == null)
         {
@@ -56,9 +56,9 @@ public sealed class ScenarioOrchestrator(
         {
             var foreignKeys = new Dictionary<string, decimal>();
 
-            if (node.ParentKeyProperty is { } parentKeyProperty)
+            if (scenarioDependencyNodeDto.ParentKeyProperty is { } parentKeyProperty)
             {
-                var parentIndex = index / node.RowCount.GetValueOrDefault();
+                var parentIndex = index / scenarioDependencyNodeDto.RowCount.GetValueOrDefault();
                 foreignKeys[parentKeyProperty] = parentKeys[parentIndex];
             }
 
@@ -67,16 +67,16 @@ public sealed class ScenarioOrchestrator(
 
         var request = new CreateGenerationRequestDto
         {
-            Scenario = node.Scenario,
-            BatchId = node.BatchId,
-            RowCount = node.RowCount,
+            Scenario = scenarioDependencyNodeDto.Scenario,
+            BatchId = scenarioDependencyNodeDto.BatchId,
+            RowCount = scenarioDependencyNodeDto.RowCount,
             BusinessKeys = keys
         };
 
         results.Add(
             await scenario.ExecuteAsync(request, new GenerationContext(rows), ct));
 
-        foreach (var child in node.Children ?? [])
+        foreach (var child in scenarioDependencyNodeDto.Children ?? [])
         {
             await GenerateNodeAsync(
                 child,

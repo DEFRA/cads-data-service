@@ -4,5 +4,5 @@ namespace Cads.Cds.SystemAdmin.Application.Generation.Orchestrators;
 
 public interface IScenarioOrchestrator
 {
-    Task<IReadOnlyList<CreateGenerationResponseDto>> ExecuteAsync(ScenarioDependencyDto scenarioPlanDto, CancellationToken ct);
+    Task<IReadOnlyList<CreateGenerationResponseDto>> ExecuteAsync(ScenarioDependencyDto scenarioDependencyDto, CancellationToken ct);
 }
