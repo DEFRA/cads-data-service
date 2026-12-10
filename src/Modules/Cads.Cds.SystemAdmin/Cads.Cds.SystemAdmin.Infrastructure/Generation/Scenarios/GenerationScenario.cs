@@ -47,8 +47,8 @@ public abstract class GenerationScenario<T>(string name,
     {
         ct.ThrowIfCancellationRequested();
 
-        ArgumentNullException.ThrowIfNull(request, nameof(request));
-        ArgumentNullException.ThrowIfNull(context, nameof(context));
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
 
         // Additional validation to ensure that the request is appropriate for the scenario type
         ValidateRequest(request);
@@ -64,7 +64,7 @@ public abstract class GenerationScenario<T>(string name,
         {
             context = new GenerationContext
             {
-                Rows = [.. request.BusinessKeys!.Select(businessKey => new GenerationRowContext(businessKey, new Dictionary<string, decimal>()))]
+                Rows = [.. request.BusinessKeys.Select(businessKey => new GenerationRowContext(businessKey, new Dictionary<string, decimal>()))]
             };
         }
 
@@ -91,7 +91,7 @@ public abstract class GenerationScenario<T>(string name,
             FileName = fileName,
             GroupKey = parsedFileName!.GetGroupKey(),
             Content = content,
-            BusinessKeys = request.BusinessKeys!
+            BusinessKeys = request.BusinessKeys
         };
     }
 

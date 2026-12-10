@@ -49,6 +49,5 @@ public static class ScenarioFactory
             default:
                 throw new System.ArgumentException($"Unknown scenario: {request.Scenario}");
         }
-        ;
     }
 }
