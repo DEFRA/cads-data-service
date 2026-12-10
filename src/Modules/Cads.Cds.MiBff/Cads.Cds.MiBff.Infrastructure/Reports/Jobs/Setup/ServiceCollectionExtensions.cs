@@ -15,6 +15,9 @@ public static class ServiceCollectionExtensions
 
         services.AddHostedService<ReportJobBackgroundService>();
 
+        services.AddSingleton<ReportCleanupService>();
+        services.AddHostedService<ReportCleanupBackgroundService>();
+
         services.AddTransient<IJobEnqueuer<ProcessReportJobDto>, JobEnqueuer<ProcessReportJobDto>>();
     }
 }

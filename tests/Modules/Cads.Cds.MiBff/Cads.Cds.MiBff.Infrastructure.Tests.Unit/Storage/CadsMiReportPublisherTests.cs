@@ -64,6 +64,32 @@ public class CadsMiReportPublisherTests
             .ReturnsAsync(new GetObjectMetadataResponse());
 
     [Fact]
+    public async Task DeleteXlsxAsync_UsesSameBucketAndKeyAsPublicationWithoutHeadRequest()
+    {
+        _s3Mock.Setup(s => s.DeleteObjectAsync(It.IsAny<DeleteObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new DeleteObjectResponse { HttpStatusCode = HttpStatusCode.NoContent });
+
+        await CreateSut().DeleteXlsxAsync(ReportKey, JobId, TestContext.Current.CancellationToken);
+
+        _s3Mock.Verify(s => s.DeleteObjectAsync(
+            It.Is<DeleteObjectRequest>(r => r.BucketName == BucketName && r.Key == ExpectedKey),
+            TestContext.Current.CancellationToken), Times.Once);
+        _s3Mock.Verify(s => s.GetObjectMetadataAsync(
+            It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task DeleteXlsxAsync_WhenS3Fails_PropagatesFailure()
+    {
+        _s3Mock.Setup(s => s.DeleteObjectAsync(It.IsAny<DeleteObjectRequest>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new AmazonS3Exception("access denied") { StatusCode = HttpStatusCode.Forbidden });
+
+        var act = () => CreateSut().DeleteXlsxAsync(ReportKey, JobId, TestContext.Current.CancellationToken);
+
+        await act.Should().ThrowAsync<AmazonS3Exception>().WithMessage("access denied");
+    }
+
+    [Fact]
     public async Task PublishXlsxAsync_WhenObjectDoesNotExist_UploadsAndReturnsPresignedUrl()
     {
         SeedHeadNotFound();

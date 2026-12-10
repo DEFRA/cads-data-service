@@ -59,6 +59,24 @@ public class MiReportJobRepository(MiBffWriteDbContext writeDbContext, IMiBffUni
         await writeDbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<MiReportJob?> GetByReportJobIdForUpdateAsync(
+        Guid reportJobId, CancellationToken cancellationToken = default)
+    {
+        return await writeDbContext.ReportJobs
+            .FromSqlInterpolated($"SELECT * FROM cads.mi_report_job WHERE report_job_id = {reportJobId} FOR UPDATE")
+            .AsNoTracking()
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MiReportJob>> ClaimExpiringJobsAsync(
+        int batchSize, CancellationToken cancellationToken = default)
+    {
+        return await writeDbContext.ReportJobs
+            .FromSqlInterpolated($"SELECT * FROM cads.claim_expiring_report_jobs({batchSize})")
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<MiReportJobOutbox>> GetPendingOutboxMessagesAsync(
         int batchSize = 50,
         CancellationToken cancellationToken = default)

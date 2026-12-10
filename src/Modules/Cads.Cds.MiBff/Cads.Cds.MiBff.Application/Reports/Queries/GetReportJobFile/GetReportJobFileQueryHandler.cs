@@ -5,6 +5,7 @@ using Cads.Cds.MiBff.Application.Reports.Jobs;
 using Cads.Cds.MiBff.Application.Reports.Routing;
 using Cads.Cds.MiBff.Application.Reports.Routing.Abstractions;
 using Cads.Cds.MiBff.Application.Reports.Storage;
+using Cads.Cds.MiBff.Application.Uow;
 using Cads.Cds.MiBff.Core.Domain.Entities;
 using Cads.Cds.MiBff.Core.Domain.Repositories;
 using Cads.Cds.MiBff.Core.DTOs.Reports;
@@ -18,7 +19,8 @@ public class GetReportJobFileQueryHandler(
     IReportFileStore reportFileStore,
     IReportKeyModelRegistry reportKeyModelRegistry,
     IOpenXmlReportGenerator openXmlReportGenerator,
-    ICadsMiReportPublisher cadsMiReportPublisher)
+    ICadsMiReportPublisher cadsMiReportPublisher,
+    IMiBffUnitOfWork unitOfWork)
     : IQueryHandler<GetReportJobFileQuery, IReportResult>
 {
     public const int JsonPageSize = 500;
@@ -55,11 +57,22 @@ public class GetReportJobFileQueryHandler(
                 return await BuildPagedJsonResultAsync(decrypted, request.Page, cancellationToken);
             }
 
-            var xlsxStream = await openXmlReportGenerator.GenerateFromJsonAsync(
+            await using var xlsxStream = await openXmlReportGenerator.GenerateFromJsonAsync(
                 decrypted, modelType!, cancellationToken: cancellationToken);
 
-            var downloadLink = await cadsMiReportPublisher.PublishXlsxAsync(
-                job.ReportKey, job.ReportJobId, xlsxStream, cancellationToken);
+            // Generation can overlap cleanup. Recheck under a row lock and hold it through
+            // publication so a late upload cannot recreate a file after cleanup has deleted it.
+            var downloadLink = await unitOfWork.ExecuteInTransactionAsync(async ct =>
+            {
+                var currentJob = await reportJobRepository.GetByReportJobIdForUpdateAsync(job.ReportJobId, ct);
+                if (currentJob?.Status != ReportJobStatus.Complete)
+                {
+                    throw new NonRetryableException($"Report job {request.JobId} is not complete.");
+                }
+
+                return await cadsMiReportPublisher.PublishXlsxAsync(
+                    job.ReportKey, job.ReportJobId, xlsxStream, ct);
+            }, cancellationToken);
 
             return new RedirectReportResult(downloadLink.Url, downloadLink.ExpiresAt);
         }
