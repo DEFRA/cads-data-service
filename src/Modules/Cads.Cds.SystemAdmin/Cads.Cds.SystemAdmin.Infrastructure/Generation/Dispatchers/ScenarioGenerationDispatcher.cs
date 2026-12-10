@@ -45,6 +45,11 @@ public sealed class ScenarioGenerationDispatcher(
 
     public async Task<CreateGenerationResponseDto> DispatchAsync(CreateGenerationRequestDto request, CancellationToken ct)
     {
+        if (!_scenarios.ContainsKey(request.Scenario))
+        {
+            throw new GenerationValidationException($"Unknown scenario '{request.Scenario}'.");
+        }
+
         var dto = ScenarioFactory.CreateScenarioDependencies(request);
 
         var results = await orchestrator.ExecuteAsync(dto, ct);

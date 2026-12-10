@@ -337,10 +337,15 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 
         dto.Should().NotBeNull();
         dto.Scenarios.Should().NotBeEmpty();
-        dto.Scenarios.Should().HaveCount(2);
-        dto.Scenarios.First().Name.Should().Be("ct_location_bulk_scenario");
-        dto.Scenarios.First().TableName.Should().Be("ct_locations");
-        dto.Scenarios.Last().Name.Should().Be("ct_location_update_scenario");
-        dto.Scenarios.Last().TableName.Should().Be("ct_locations");
+        dto.Scenarios.Should().HaveCount(3);
+
+        var scenarios = dto.Scenarios.ToArray();
+
+        scenarios[0].Name.Should().Be("ct_location_bulk_scenario");
+        scenarios[0].TableName.Should().Be("ct_locations");
+        scenarios[1].Name.Should().Be("ct_location_update_scenario");
+        scenarios[1].TableName.Should().Be("ct_locations");
+        scenarios[2].Name.Should().Be("ct_location_identifier_bulk_scenario");
+        scenarios[2].TableName.Should().Be("ct_location_identifiers");
     }
 }

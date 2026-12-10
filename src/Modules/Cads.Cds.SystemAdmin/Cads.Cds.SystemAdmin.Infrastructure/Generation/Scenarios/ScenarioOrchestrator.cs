@@ -39,6 +39,8 @@ public sealed class ScenarioOrchestrator(
         IList<CreateGenerationResponseDto> results,
         CancellationToken ct)
     {
+        var scenario = GetScenario(node.Scenario);
+
         var rowCount = node.ParentKeyProperty is null
             ? node.RowCount
             : checked(parentKeys.Count * node.RowCount);
@@ -65,8 +67,6 @@ public sealed class ScenarioOrchestrator(
             RowCount = node.RowCount,
             BusinessKeys = keys
         };
-
-        var scenario = GetScenario(request.Scenario);
 
         results.Add(
             await scenario.ExecuteAsync(request, new GenerationContext(rows), ct));
