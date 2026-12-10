@@ -9,7 +9,7 @@ using Cads.Cds.SystemAdmin.Infrastructure.Generation.Scenarios.CtLocationScenari
 using Microsoft.EntityFrameworkCore;
 using Moq;
 
-namespace Cads.Cds.SystemAdmin.Infrastructure.Tests.Unit.ContentGenerators;
+namespace Cads.Cds.SystemAdmin.Infrastructure.Tests.Unit.Generation.ContentGenerators;
 
 public class ContentGeneratorTests
 {
