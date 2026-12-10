@@ -55,7 +55,7 @@ public abstract class GenerationScenario<T>(string name,
 
         var contentGenerator = new ContentGenerator<T>(dbContext, OverrideRulesBuilder, Transform, [.. OverrideColumnDefinitions(ColumnDefinitions).Select(x => x.Value)]);
 
-        if(request.BusinessKeys?.Count() == 0)
+        if(request.BusinessKeys == null || !request.BusinessKeys.Any())
         {
             request.BusinessKeys = await businessKeysAllocator.AllocateAsync(request.RowCount.GetValueOrDefault(), ct);
         }

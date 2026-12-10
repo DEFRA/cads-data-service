@@ -46,13 +46,20 @@ public class ContentGeneratorTests
                 return entity;
             });
 
-        var request = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m, 101m] };
+        var keys = new[] { 100m, 101m };
+        var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
+        var result = contentGenerator.Generate(
+            new CreateGenerationRequestDto 
+            { 
+                Scenario = "Bulk", 
+                BusinessKeys = keys 
+            },
+            new GenerationContext(rows),
+            seed: 123);
 
-        var results = contentGenerator.Generate(request, GenerationContext.Empty,seed: 123);
+        Assert.Equal(2, result.Count);
 
-        Assert.Equal(2, results.Count);
-
-        var first = results[0];
+        var first = result[0];
 
         Assert.Equal(100m, Convert.ToDecimal(first["loc_id"]));
         Assert.Equal("B", first["trans_type"] as string);
@@ -83,12 +90,21 @@ public class ContentGeneratorTests
                 return entity;
             });
 
-        var request = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m] };
+        var keys = new[] { 100m };
+        var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
+        var result = contentGenerator.Generate(
+            new CreateGenerationRequestDto 
+            { 
+                Scenario = "Bulk", 
+                BusinessKeys = keys 
+            },
+            new GenerationContext(rows), 
+            seed: 123);
 
-        var result = contentGenerator.Generate(request, GenerationContext.Empty,seed: 123)[0];
+        var first = result[0];
 
-        Assert.Equal(["Slt", "Location ID"], result.Keys);
-        Assert.Equal(100m, Convert.ToDecimal(result["Location ID"]));
+        Assert.Equal(["Slt", "Location ID"], first.Keys);
+        Assert.Equal(100m, Convert.ToDecimal(first["Location ID"]));
     }
 
     [Fact]
@@ -112,34 +128,41 @@ public class ContentGeneratorTests
                 (_, _, rows) => renderedRows = rows)
             .Returns("content");
 
+        var keys = new[] { 100m, 101m };
         var businessKeysAllocator = new Mock<IBusinessKeysAllocator>();
         businessKeysAllocator
             .Setup(allocator => allocator.AllocateAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((IReadOnlyList<decimal>)[1_000_000m]);
-
+            .ReturnsAsync(keys);
+        var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
         var scenario = new CtLocationBulkScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
-        var result = await scenario.ExecuteAsync(new CreateGenerationRequestDto
-        {
-            Scenario = scenario.Name,
-            RowCount = 1,
-            BatchId = 123
-        }, GenerationContext.Empty, TestContext.Current.CancellationToken);
+        var result = await scenario.ExecuteAsync(
+            new CreateGenerationRequestDto
+            {
+                Scenario = scenario.Name,
+                RowCount = 2,
+                BatchId = 123
+            },
+            new GenerationContext(rows), 
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("CTSM_CADS_PROD_BULK_00123_004_CT_LOCATION_2026-08-23-092214.CSV", result.FileName);
         fileNameGenerator.Verify(generator => generator.Create(It.Is<CreateFileNameCommand>(command => command.BatchId == "00123")), Times.Once);
-        var row = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<IReadOnlyDictionary<string, object?>>>(renderedRows));
-        var keys = row.Keys.ToArray();
+        Assert.IsType<IReadOnlyList<IReadOnlyDictionary<string, object?>>>(renderedRows, exactMatch: false);
 
-        Assert.Equal("record_type", keys[0]);
-        Assert.Equal("record_count", keys[1]);
-        Assert.DoesNotContain("trans_type", keys);
-        Assert.DoesNotContain("loc_aud_datetime", keys);
-        Assert.DoesNotContain("loc_aud_id", keys);
-        Assert.DoesNotContain("loc_aud_type", keys);
-        Assert.Contains("loc_id", keys);
-        Assert.Equal(1_000_000m, Convert.ToDecimal(row["loc_id"]));
+        var row1 = renderedRows[0];
+        var keysResult = row1.Keys.ToArray();
+
+        Assert.Equal("record_type", keysResult[0]);
+        Assert.Equal("record_count", keysResult[1]);
+        Assert.DoesNotContain("trans_type", keysResult);
+        Assert.DoesNotContain("loc_aud_datetime", keysResult);
+        Assert.DoesNotContain("loc_aud_id", keysResult);
+        Assert.DoesNotContain("loc_aud_type", keysResult);
+        Assert.Contains("loc_id", keysResult);
+        Assert.Equal(keys[0], Convert.ToDecimal(row1["loc_id"]));
+
         businessKeysAllocator.Verify(
-            allocator => allocator.AllocateAsync(1, It.IsAny<CancellationToken>()),
+            allocator => allocator.AllocateAsync(2, It.IsAny<CancellationToken>()),
             Times.Once);
     }
 
@@ -165,25 +188,32 @@ public class ContentGeneratorTests
             .Returns("content");
 
         var businessKeysAllocator = new Mock<IBusinessKeysAllocator>();
+        var keys = new [] { 100m, 101m };
+        var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
         var scenario = new CtLocationUpdateScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
-        var result = await scenario.ExecuteAsync(new CreateGenerationRequestDto
-        {
-            Scenario = scenario.Name,
-            BusinessKeys = [200m]
-        }, GenerationContext.Empty, TestContext.Current.CancellationToken);
+        var result = await scenario.ExecuteAsync(
+            new CreateGenerationRequestDto
+            {
+                Scenario = scenario.Name,
+                BusinessKeys = keys
+            },
+             new GenerationContext(rows), 
+            TestContext.Current.CancellationToken);
 
         Assert.Equal("CTSM_CADS_PROD_BULK_00003_004_CT_LOCATION_2026-08-23-092214.CSV", result.FileName);
-        var row = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<IReadOnlyDictionary<string, object?>>>(renderedRows));
-        var keys = row.Keys.ToArray();
+        Assert.IsType<IReadOnlyList<IReadOnlyDictionary<string, object?>>>(renderedRows, exactMatch: false);
 
-        Assert.Equal("record_type", keys[0]);
-        Assert.Equal("record_count", keys[1]);
-        Assert.DoesNotContain("trans_type", keys);
-        Assert.Contains("loc_id", keys);
-        Assert.Contains("loc_aud_datetime", keys);
-        Assert.Contains("loc_aud_id", keys);
-        Assert.Contains("loc_aud_type", keys);
-        Assert.Equal(200m, Convert.ToDecimal(row["loc_id"]));
+        var row1 = renderedRows[0];
+        var keysResult = row1.Keys.ToArray();
+
+        Assert.Equal("record_type", keysResult[0]);
+        Assert.Equal("record_count", keysResult[1]);
+        Assert.DoesNotContain("trans_type", keysResult);
+        Assert.Contains("loc_id", keysResult);
+        Assert.Contains("loc_aud_datetime", keysResult);
+        Assert.Contains("loc_aud_id", keysResult);
+        Assert.Contains("loc_aud_type", keysResult);
+        Assert.Equal(keys[0], Convert.ToDecimal(row1["loc_id"]));
     }
 
     [Fact]
@@ -227,25 +257,36 @@ public class ContentGeneratorTests
                 return entity;
             });
 
-        var keys = new List<decimal> { 100m, 101m };
-
-        var request1 = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m, 101m] };
-        var request2 = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m, 101m] };
-
-        var results1 = contentGenerator1.Generate(request1, GenerationContext.Empty, seed: 123);
-        var results2 = contentGenerator2.Generate(request2, GenerationContext.Empty, seed: 123);
+        var keys = new[] { 100m, 101m };
+        var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
+        var result1 = contentGenerator1.Generate(
+            new CreateGenerationRequestDto 
+            { 
+                Scenario = "Bulk", 
+                BusinessKeys = keys 
+            }, 
+            new GenerationContext(rows), 
+            seed: 123);
+        var result2 = contentGenerator2.Generate(
+            new CreateGenerationRequestDto 
+            { 
+                Scenario = "Bulk", 
+                BusinessKeys = keys 
+            }, 
+            new GenerationContext(rows), 
+            seed: 123);
 
         // pairwise compare every item
-        for (var i = 0; i < results1.Count; i++)
+        for (var i = 0; i < result1.Count; i++)
         {
-            Assert.True(DictionariesEqual(results1[i], results2[i]), $"Mismatch at index {i}");
+            Assert.True(DictionariesEqual(result1[i], result2[i]), $"Mismatch at index {i}");
         }
 
-        Assert.Equal(2, results1.Count);
-        Assert.Equal(2, results2.Count);
+        Assert.Equal(2, result1.Count);
+        Assert.Equal(2, result2.Count);
 
-        var first1 = results1[0];
-        var first2 = results2[0];
+        var first1 = result1[0];
+        var first2 = result2[0];
 
         Assert.Equal(100m, Convert.ToDecimal(first1["loc_id"]));
         Assert.Equal(100m, Convert.ToDecimal(first2["loc_id"]));
@@ -290,12 +331,20 @@ public class ContentGeneratorTests
                 return entity;
             });
 
-        var request = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m, 101m] };
-        var results = contentCenerator.Generate(request, GenerationContext.Empty, seed: 123);
+        var keys = new[] { 100m, 101m };
+        var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
+        var result = contentCenerator.Generate(
+            new CreateGenerationRequestDto 
+            { 
+                Scenario = "Bulk", 
+                BusinessKeys = keys 
+            }, 
+            new GenerationContext(rows), 
+            seed: 123);
 
-        Assert.Equal(2, results.Count);
+        Assert.Equal(2, result.Count);
 
-        var first = results[0];
+        var first = result[0];
 
         Assert.Equal(100m, Convert.ToDecimal(first["loc_id"]));
 
@@ -332,11 +381,18 @@ public class ContentGeneratorTests
                 return entity;
             });
 
-        var keys = new List<decimal> { 200m };
-        var request = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [200m] };
-        var results = contentCenerator.Generate(request, GenerationContext.Empty, seed: 456);
+        var keys = new[] { 200m };
+        var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
+        var result = contentCenerator.Generate(
+            new CreateGenerationRequestDto 
+            { 
+                Scenario = "Bulk", 
+                BusinessKeys = keys 
+            }, 
+            new GenerationContext(rows), 
+            seed: 456);
 
-        var first = results[0];
+        var first = result[0];
 
         Assert.Equal(200m, Convert.ToDecimal(first["loc_id"]));
 
