@@ -86,9 +86,10 @@ public class ContentGenerator<T>(
             ?? throw new ArgumentException("Business keys are required.", nameof(request));
 
         if (keys.Length != context.Rows.Count)
+        {
             throw new ArgumentException(
-                "The number of row contexts must match the number of business keys.",
-                nameof(context));
+                $"The number of row contexts {{context.Rows.Count}} must match the number of business keys {{keys.Length}}.");
+        }
 
         var faker = CreateFaker(seed);
 
@@ -97,9 +98,10 @@ public class ContentGenerator<T>(
             var rowContext = context.Rows[index];
 
             if (rowContext.BusinessKey != key)
+            {
                 throw new ArgumentException(
-                    $"Row context business key at index {index} does not match the request key.",
-                    nameof(context));
+                    $"Row context business key {{rowContext.BusinessKey}} at index {{index}} does not match the request key {{key}}.");
+            }
 
             var entity = faker.Generate();
 

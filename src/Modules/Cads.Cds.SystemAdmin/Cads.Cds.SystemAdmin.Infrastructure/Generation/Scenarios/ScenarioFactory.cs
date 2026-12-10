@@ -2,7 +2,7 @@ using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 
 namespace Cads.Cds.SystemAdmin.Infrastructure.Generation.Scenarios;
 
-public class ScenarioFactory
+public static class ScenarioFactory
 {
     public static ScenarioDependencyDto CreateScenarioDependencies(CreateGenerationRequestDto request)
     {
