@@ -17,8 +17,8 @@ public class CattleDeathsReportDefinition : IReportDefinition<MiDeathSummary>
         x => x.BreedType,
         x => x.Sex ?? "",
         x => x.Country,
-        x => "TBD", // PremiseTypeGroups
         x => x.AgeAtDeathInMonths,
+        x => "TBD", // PremiseTypeGroups
         x => x.NumberOfDeaths
     ];
 }
