@@ -10,7 +10,6 @@ public class MiDeathSummary
     public string? Breed { get; set; }
     public string? BreedCode { get; set; }
     public string? Sex { get; set; }
-    public string? PremiseTypeGroups { get; set; } = "TBD";
     public int AgeAtDeathInMonths { get; set; }
     public long NumberOfDeaths { get; set; }
 }
