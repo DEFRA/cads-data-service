@@ -1,4 +1,5 @@
 using Cads.Cds.SystemAdmin.Application.Generation.ContentGenerators;
+using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 using Cads.Cds.SystemAdmin.Infrastructure.Generation.Models;
 using Cads.Cds.SystemAdmin.Infrastructure.Generation.Rules;
@@ -43,7 +44,7 @@ public static class ContentGeneratorFactory
         return new ContentGenerator<T>(dbContext, null, null);
     }
 
-    public static IContentGenerator Create<TEntity>(DbContext dbContext, RuleBuilder<TEntity>? rulesBuilder, Func<ICreateGenerationRequest, TEntity, decimal, TEntity>? transform, IEnumerable<ColumnDefinition>? columnDefinitions = null)
+    public static IContentGenerator Create<TEntity>(DbContext dbContext, RuleBuilder<TEntity>? rulesBuilder, Func<CreateGenerationRequestDto, TEntity, GenerationRowContext, TEntity>? transform, IEnumerable<ColumnDefinition>? columnDefinitions = null)
         where TEntity : class, new()
     {
         return new ContentGenerator<TEntity>(dbContext, rulesBuilder, transform, columnDefinitions);

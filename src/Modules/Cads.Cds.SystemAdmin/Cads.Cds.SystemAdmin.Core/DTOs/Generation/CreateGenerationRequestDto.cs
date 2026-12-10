@@ -1,15 +1,6 @@
 namespace Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 
-public interface ICreateGenerationRequest
-{
-    string Scenario { get; set; }
-    int? RowCount { get; set; }
-    int BatchId { get; set; }
-    IEnumerable<decimal>? BusinessKeys { get; set; }
-    string? AudType { get; set; }
-}
-
-public class CreateGenerationRequestDto : ICreateGenerationRequest
+public class CreateGenerationRequestDto
 {
     public required string Scenario { get; set; }
 

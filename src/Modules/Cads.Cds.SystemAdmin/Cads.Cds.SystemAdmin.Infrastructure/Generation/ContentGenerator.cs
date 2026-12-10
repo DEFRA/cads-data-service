@@ -1,5 +1,6 @@
 using Bogus;
 using Cads.Cds.SystemAdmin.Application.Generation.ContentGenerators;
+using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 using Cads.Cds.SystemAdmin.Infrastructure.Generation.Extensions;
 using Cads.Cds.SystemAdmin.Infrastructure.Generation.Models;
@@ -16,7 +17,7 @@ namespace Cads.Cds.SystemAdmin.Infrastructure.Generation;
 public class ContentGenerator<T>(
     DbContext dbContext,
     RuleBuilder<T>? rulesBuilder = null,
-    Func<ICreateGenerationRequest, T, decimal, T>? transform = null,
+    Func<CreateGenerationRequestDto, T, GenerationRowContext, T>? transform = null,
     IEnumerable<ColumnDefinition>? columnDefinitions = null)
     : IContentGenerator
     where T : class, new()
@@ -26,7 +27,7 @@ public class ContentGenerator<T>(
     protected RuleBuilder<T>? OverrideRulesBuilder { get; set; } = rulesBuilder;
 
     // hook for per-item bulk transform: (entity, businessKey) => modifiedEntity
-    protected Func<ICreateGenerationRequest, T, decimal, T>? Transform { get; set; } = transform;
+    protected Func<CreateGenerationRequestDto, T, GenerationRowContext, T>? Transform { get; set; } = transform;
 
     private static ColumnDefinition[] ResolveColumnDefinitions(IEnumerable<ColumnDefinition>? columnDefinitions)
     {
@@ -76,21 +77,38 @@ public class ContentGenerator<T>(
         return faker;
     }
 
-    public IReadOnlyList<IReadOnlyDictionary<string, object?>> Generate(ICreateGenerationRequest request, int seed)
+    public IReadOnlyList<IReadOnlyDictionary<string, object?>> Generate(CreateGenerationRequestDto request, GenerationContext context, int seed)
     {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(context);
+
+        var keys = request.BusinessKeys?.ToArray()
+            ?? throw new ArgumentException("Business keys are required.", nameof(request));
+
+        if (keys.Length != context.Rows.Count)
+            throw new ArgumentException(
+                "The number of row contexts must match the number of business keys.",
+                nameof(context));
+
         var faker = CreateFaker(seed);
 
-        ArgumentNullException.ThrowIfNull(request);
+        return [.. keys.Select((key, index) =>
+        {
+            var rowContext = context.Rows[index];
 
-        return [.. request.BusinessKeys!
-            .Select(key =>
-            {
-                var entity = faker.Generate();
-                if (Transform != null)
-                    entity = Transform(request, entity, key);
-                ConformToModel(entity);
-                return entity.ToDictionary(dbContext, _columnDefinitions);
-            })];
+            if (rowContext.BusinessKey != key)
+                throw new ArgumentException(
+                    $"Row context business key at index {index} does not match the request key.",
+                    nameof(context));
+
+            var entity = faker.Generate();
+
+            if (Transform != null)
+                entity = Transform(request, entity, rowContext);
+
+            ConformToModel(entity);
+            return entity.ToDictionary(dbContext, _columnDefinitions);
+        })];
     }
 
     /// <summary>

@@ -1,0 +1,50 @@
+using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
+
+namespace Cads.Cds.SystemAdmin.Infrastructure.Generation.Scenarios;
+
+public class ScenarioFactory
+{
+    public static ScenarioDependencyDto CreateScenarioDependencies(CreateGenerationRequestDto request)
+    {
+        System.ArgumentNullException.ThrowIfNull(request);
+
+        return new ScenarioDependencyDto(
+            Root: new ScenarioDependencyNodeDto(
+                Scenario: request.Scenario,
+                BatchId: request.BatchId,
+                RowCount: request.RowCount.GetValueOrDefault()
+            ));
+    }
+
+    public static ScenarioDependencyDto CreateScenarioDependencies(CreateDependencyGenerationRequestDto request)
+    {
+        System.ArgumentNullException.ThrowIfNull(request);
+
+        switch(request.Scenario)
+        {
+            case "ct_location_bulk_scenario":
+                var dependencyOverride = request.DependencyOverrides is not null
+                    && request.DependencyOverrides.TryGetValue("ct_location_identifier_bulk_scenario", out var overrideRequest)
+                    ? overrideRequest
+                    : null;
+
+                return new ScenarioDependencyDto(
+                    Root: new ScenarioDependencyNodeDto(
+                        Scenario: "ct_location_bulk_scenario",
+                        BatchId: request.BatchId,
+                        RowCount: request.RowCount.GetValueOrDefault(),
+                        Children:
+                        [
+                            new ScenarioDependencyNodeDto(
+                                Scenario: "ct_location_identifier_bulk_scenario",
+                                BatchId: dependencyOverride?.BatchId ?? request.BatchId,
+                                RowCount: dependencyOverride?.RowCount ?? request.RowCount.GetValueOrDefault(),
+                                ParentKeyProperty: "LidLocId",
+                                Children: []
+                            )
+                        ]));
+            default:
+                throw new System.ArgumentException($"Unknown scenario: {request.Scenario}");
+        };
+    }
+}

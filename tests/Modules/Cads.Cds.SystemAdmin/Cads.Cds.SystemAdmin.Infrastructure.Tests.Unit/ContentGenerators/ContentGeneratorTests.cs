@@ -1,3 +1,4 @@
+using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsTransactions.Contexts;
@@ -28,26 +29,26 @@ public class ContentGeneratorTests
 
         var contentGenerator = new ContentGenerator<CtLocation>(db,
              rulesBuilder: new RuleBuilder<CtLocation>([])
-            .RuleFor(r => r.LocSltId, () => 1m)
-            .RuleFor(r => r.LocLtyId, () => 1m)
-            .RuleFor(r => r.LocCtyId, () => 1m)
-            .RuleFor(r => r.LocReceivePpafFlag, () => "Y")
-            .RuleFor(r => r.LocReceiveLabelsFlag, () => "N")
-            .RuleFor(r => r.LocEffectiveFrom, () => DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30)))
-            .RuleFor(r => r.LocEffectiveTo, () => null)
-            .RuleFor(r => r.LocCessationReason, () => null)
-            .RuleFor(r => r.LocPremisesType, () => "FARM")
-            .RuleFor(r => r.LocReasonCode, () => "01"),
-            transform: (request, entity, key) =>
+                .RuleFor(r => r.LocSltId, () => 1m)
+                .RuleFor(r => r.LocLtyId, () => 1m)
+                .RuleFor(r => r.LocCtyId, () => 1m)
+                .RuleFor(r => r.LocReceivePpafFlag, () => "Y")
+                .RuleFor(r => r.LocReceiveLabelsFlag, () => "N")
+                .RuleFor(r => r.LocEffectiveFrom, () => DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-30)))
+                .RuleFor(r => r.LocEffectiveTo, () => null)
+                .RuleFor(r => r.LocCessationReason, () => null)
+                .RuleFor(r => r.LocPremisesType, () => "FARM")
+                .RuleFor(r => r.LocReasonCode, () => "01"),
+            transform: (request, entity, row) =>
             {
                 entity.TransType = "B";
-                entity.LocId = key;
+                entity.LocId = row.BusinessKey;
                 return entity;
             });
 
         var request = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m, 101m] };
 
-        var results = contentGenerator.Generate(request, seed: 123);
+        var results = contentGenerator.Generate(request, GenerationContext.Empty,seed: 123);
 
         Assert.Equal(2, results.Count);
 
@@ -76,15 +77,15 @@ public class ContentGeneratorTests
                 new(nameof(CtLocation.LocId), order: 2, caption: "Location ID"),
                 new(nameof(CtLocation.TransType), isVisible: false, order: 0),
                 new(nameof(CtLocation.LocSltId), order: 1, caption: "Slt")
-            ], transform: (request, entity, key) =>
+            ], transform: (request, entity, row) =>
             {
-                entity.LocId = key;
+                entity.LocId = row.BusinessKey;
                 return entity;
             });
 
         var request = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m] };
 
-        var result = contentGenerator.Generate(request, seed: 123)[0];
+        var result = contentGenerator.Generate(request, GenerationContext.Empty,seed: 123)[0];
 
         Assert.Equal(["Slt", "Location ID"], result.Keys);
         Assert.Equal(100m, Convert.ToDecimal(result["Location ID"]));
@@ -122,7 +123,7 @@ public class ContentGeneratorTests
             Scenario = scenario.Name,
             RowCount = 1,
             BatchId = 123
-        }, TestContext.Current.CancellationToken);
+        }, GenerationContext.Empty, TestContext.Current.CancellationToken);
 
         Assert.Equal("CTSM_CADS_PROD_BULK_00123_004_CT_LOCATION_2026-08-23-092214.CSV", result.FileName);
         fileNameGenerator.Verify(generator => generator.Create(It.Is<CreateFileNameCommand>(command => command.BatchId == "00123")), Times.Once);
@@ -169,7 +170,7 @@ public class ContentGeneratorTests
         {
             Scenario = scenario.Name,
             BusinessKeys = [200m]
-        }, TestContext.Current.CancellationToken);
+        }, GenerationContext.Empty, TestContext.Current.CancellationToken);
 
         Assert.Equal("CTSM_CADS_PROD_BULK_00003_004_CT_LOCATION_2026-08-23-092214.CSV", result.FileName);
         var row = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<IReadOnlyDictionary<string, object?>>>(renderedRows));
@@ -202,9 +203,9 @@ public class ContentGeneratorTests
             .RuleFor(r => r.LocCessationReason, () => null)
             .RuleFor(r => r.LocPremisesType, () => "FARM")
             .RuleFor(r => r.LocReasonCode, () => "01"),
-            transform: (request, entity, key) =>
+            transform: (request, entity, row) =>
             {
-                entity.LocId = key;
+                entity.LocId = row.BusinessKey;
                 return entity;
             });
 
@@ -220,9 +221,9 @@ public class ContentGeneratorTests
             .RuleFor(r => r.LocCessationReason, () => null)
             .RuleFor(r => r.LocPremisesType, () => "FARM")
             .RuleFor(r => r.LocReasonCode, () => "01"),
-            transform: (request, entity, key) =>
+            transform: (request, entity, row) =>
             {
-                entity.LocId = key;
+                entity.LocId = row.BusinessKey;
                 return entity;
             });
 
@@ -231,8 +232,8 @@ public class ContentGeneratorTests
         var request1 = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m, 101m] };
         var request2 = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m, 101m] };
 
-        var results1 = contentGenerator1.Generate(request1, seed: 123);
-        var results2 = contentGenerator2.Generate(request2, seed: 123);
+        var results1 = contentGenerator1.Generate(request1, GenerationContext.Empty, seed: 123);
+        var results2 = contentGenerator2.Generate(request2, GenerationContext.Empty, seed: 123);
 
         // pairwise compare every item
         for (var i = 0; i < results1.Count; i++)
@@ -283,14 +284,14 @@ public class ContentGeneratorTests
             .RuleFor(r => r.LocCessationReason, () => null)
             .RuleFor(r => r.LocPremisesType, () => "FARM")
             .RuleFor(r => r.LocReasonCode, () => "01"),
-            transform: (request, entity, key) =>
+            transform: (request, entity, row) =>
             {
-                entity.LocId = key;
+                entity.LocId = row.BusinessKey;
                 return entity;
             });
 
         var request = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [100m, 101m] };
-        var results = contentCenerator.Generate(request, seed: 123);
+        var results = contentCenerator.Generate(request, GenerationContext.Empty, seed: 123);
 
         Assert.Equal(2, results.Count);
 
@@ -325,15 +326,15 @@ public class ContentGeneratorTests
             .RuleFor(r => r.LocCessationReason, () => null)
             .RuleFor(r => r.LocPremisesType, () => "FARM")
             .RuleFor(r => r.LocReasonCode, () => "01"),
-            transform: (request, entity, key) =>
+            transform: (request, entity, row) =>
             {
-                entity.LocId = key;
+                entity.LocId = row.BusinessKey;
                 return entity;
             });
 
         var keys = new List<decimal> { 200m };
         var request = new CreateGenerationRequestDto { Scenario = "Bulk", BusinessKeys = [200m] };
-        var results = contentCenerator.Generate(request, seed: 456);
+        var results = contentCenerator.Generate(request, GenerationContext.Empty, seed: 456);
 
         var first = results[0];
 

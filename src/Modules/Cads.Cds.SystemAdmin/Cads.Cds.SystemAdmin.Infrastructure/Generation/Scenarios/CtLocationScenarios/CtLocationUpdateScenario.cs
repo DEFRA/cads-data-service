@@ -1,4 +1,5 @@
 using Cads.Cds.BuildingBlocks.Application.Imports.Domain.Enums;
+using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsTransactions.Contexts;
@@ -36,10 +37,10 @@ public class CtLocationUpdateScenario(
             .RuleFor(r => r.LocAudType, () => "I");
 
     // configure the per-item transform for delta generation
-    protected override Func<ICreateGenerationRequest, CtLocation, decimal, CtLocation>? Transform { get; init; } =
-       (request, entity, key) =>
+    protected override Func<CreateGenerationRequestDto, CtLocation, GenerationRowContext, CtLocation>? Transform { get; init; } =
+       (request, entity, row) =>
        {
-           entity.LocId = key;
+           entity.LocId = row.BusinessKey;
 
            if (!string.IsNullOrEmpty(request.AudType))
            {

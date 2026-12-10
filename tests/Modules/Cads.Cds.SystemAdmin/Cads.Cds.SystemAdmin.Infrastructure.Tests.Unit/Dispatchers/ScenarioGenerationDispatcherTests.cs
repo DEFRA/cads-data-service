@@ -1,3 +1,5 @@
+using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
+using Cads.Cds.SystemAdmin.Application.Generation.Orchestrators;
 using Cads.Cds.SystemAdmin.Application.Generation.Scenarios;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 using Cads.Cds.SystemAdmin.Core.Exceptions;
@@ -12,7 +14,8 @@ public class ScenarioGenerationDispatcherTests
     public async Task DispatchAsync_UnknownScenario_ThrowsGenerationValidationException()
     {
         // Arrange
-        var dispatcher = new ScenarioGenerationDispatcher([]);
+        var mockScenarioOrchestrator = new Mock<IScenarioOrchestrator>();
+        var dispatcher = new ScenarioGenerationDispatcher([], mockScenarioOrchestrator.Object);
         var request = new CreateGenerationRequestDto { Scenario = "NonExisting", RowCount = 1 };
 
         // Act & Assert
@@ -34,11 +37,12 @@ public class ScenarioGenerationDispatcherTests
         var mockScenario = new Mock<IGenerationScenario>();
         mockScenario.SetupGet(s => s.Name).Returns("TestScenario");
         mockScenario
-            .Setup(s => s.ExecuteAsync(It.IsAny<CreateGenerationRequestDto>(), It.IsAny<CancellationToken>()))
+            .Setup(s => s.ExecuteAsync(It.IsAny<CreateGenerationRequestDto>(), It.IsAny<GenerationContext>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(expected)
             .Verifiable();
 
-        var dispatcher = new ScenarioGenerationDispatcher([mockScenario.Object]);
+        var mockScenarioOrchestrator = new Mock<IScenarioOrchestrator>();
+        var dispatcher = new ScenarioGenerationDispatcher([mockScenario.Object], mockScenarioOrchestrator.Object);
         var request = new CreateGenerationRequestDto { Scenario = "TestScenario", RowCount = 10 };
 
         // Act
@@ -46,6 +50,6 @@ public class ScenarioGenerationDispatcherTests
 
         // Assert
         Assert.Equal(expected, result);
-        mockScenario.Verify(s => s.ExecuteAsync(request, CancellationToken.None), Times.Once);
+        mockScenario.Verify(s => s.ExecuteAsync(request, GenerationContext.Empty, CancellationToken.None), Times.Once);
     }
 }
