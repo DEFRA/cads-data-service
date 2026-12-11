@@ -169,7 +169,7 @@ psql -h localhost -p 5432 -U postgres -d cads_data_service
 ### Reference Database
 
 ```
-psql -h localhost -p 54432 -U postgres -d reference_schema
+psql -h localhost -p 15432 -U postgres -d reference_schema
 ```
 
 ## 6. Liquibase Dual‑Database Workflow
@@ -183,11 +183,11 @@ Liquibase then generates migration scripts to bring CADS in line with the refere
 ### Step 1 — Bring the Reference DB up to the current schema
 
 ```
-liquibase --url=jdbc:postgresql://localhost:54432/reference_schema --username=postgres --password=postgres --contexts=local update
+liquibase --url=jdbc:postgresql://localhost:15432/reference_schema --username=postgres --password=postgres --contexts=local update
 ```
 If the changelog file can't be found you can use:
 ```
-liquibase --url=jdbc:postgresql://localhost:54432/reference_schema --username=postgres --password=postgres --contexts=local --changeLogFile=db.changelog.xml --search-path=changelog  update
+liquibase --url=jdbc:postgresql://localhost:15432/reference_schema --username=postgres --password=postgres --contexts=local --changeLogFile=db.changelog.xml --search-path=changelog  update
 ```
 
 ### Step 2 — Make schema changes in the Reference DB
@@ -209,7 +209,7 @@ liquibase diff \
 	--username=<POSTGRES_USER> \
 	--password=<POSTGRES_PASSWORD> \
 	--schemas=cads,cts,cts_audit,cts_transactions \
-	--reference-url=jdbc:postgresql://localhost:54432/reference_schema \
+	--reference-url=jdbc:postgresql://localhost:15432/reference_schema \
 	--reference-username=<POSTGRES_USER> \
 	--reference-password=<POSTGRES_PASSWORD> \
 	--reference-schemas=cads,cts,cts_audit,cts_transactions
@@ -230,7 +230,7 @@ liquibase diff-changelog
 	--username=<POSTGRES_USER> \
 	--password=<POSTGRES_PASSWORD> \
 	--schemas=cads,cts,cts_audit,cts_transactions \
-	--reference-url=jdbc:postgresql://localhost:54432/reference_schema  \
+	--reference-url=jdbc:postgresql://localhost:15432/reference_schema  \
 	--reference-username=<POSTGRES_USER> \
 	--reference-password=<POSTGRES_PASSWORD> \
 	--reference-schemas=cads,cts,cts_audit,cts_transactions

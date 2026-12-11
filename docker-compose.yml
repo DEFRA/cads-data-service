@@ -11,7 +11,9 @@ services:
     volumes:
       - ./static_data:/app/StaticData
       - ./certs:/https:ro
-    depends_on: []
+    depends_on:
+      liquibase:
+        condition: service_healthy
     env_file:
       - ./compose/postgres.env
       - ./compose/aws.env
@@ -37,7 +39,12 @@ services:
     depends_on: []
     volumes:
       - ./changelog:/liquibase/changelog
-    command: sh -c "liquibase --url=jdbc:postgresql://cads-postgres:5432/${POSTGRES_DB:-cads_data_service} --username=${POSTGRES_USER:-postgres} --password=${POSTGRES_PASSWORD:-postgres} --searchPath=/liquibase/changelog --changelog-file=db.changelog.xml --liquibaseSchemaName=public --contexts=${ENV:-none}$( [ "$ENV" = "local" ] && echo ",integration" ) update && tail -f /dev/null"
+    command: sh -c "[ ${ENV:-none} = local ] && liquibase --url=jdbc:postgresql://cads-postgres:5432/${POSTGRES_DB:-cads_data_service} --username=${POSTGRES_USER:-postgres} --password=${POSTGRES_PASSWORD:-postgres} --liquibaseSchemaName=public release-locks; liquibase --url=jdbc:postgresql://cads-postgres:5432/${POSTGRES_DB:-cads_data_service} --username=${POSTGRES_USER:-postgres} --password=${POSTGRES_PASSWORD:-postgres} --searchPath=/liquibase/changelog --changelog-file=db.changelog.xml --liquibaseSchemaName=public --contexts=${ENV:-none}$( [ "$ENV" = "local" ] && echo ",integration" ) update && touch /tmp/liquibase-done && tail -f /dev/null"
+    healthcheck:
+      test: ["CMD", "test", "-f", "/tmp/liquibase-done"]
+      interval: 5s
+      timeout: 3s
+      retries: 120
     networks:
       - cads-network
 
