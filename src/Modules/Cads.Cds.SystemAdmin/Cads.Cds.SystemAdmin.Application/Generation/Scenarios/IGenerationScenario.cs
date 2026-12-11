@@ -1,4 +1,5 @@
 using Cads.Cds.BuildingBlocks.Application.Imports.Domain.Enums;
+using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 
 namespace Cads.Cds.SystemAdmin.Application.Generation.Scenarios;
@@ -11,5 +12,5 @@ public interface IGenerationScenario
 
     ImportActionType ImportActionType { get; }
 
-    Task<CreateGenerationResponseDto> ExecuteAsync(ICreateGenerationRequest request, CancellationToken ct = default);
+    Task<CreateGenerationResponseDto> ExecuteAsync(CreateGenerationRequestDto request, GenerationContext context, CancellationToken ct = default);
 }

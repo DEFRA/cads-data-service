@@ -1,10 +1,12 @@
 using Cads.Cds.SystemAdmin.Application.Generation.Dispatchers;
+using Cads.Cds.SystemAdmin.Application.Generation.Orchestrators;
 using Cads.Cds.SystemAdmin.Application.Generation.Scenarios;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
 using Cads.Cds.SystemAdmin.Infrastructure.Generation.Dispatchers;
-using Cads.Cds.SystemAdmin.Infrastructure.Generation.Scenarios.CtLocationScenarios;
+using Cads.Cds.SystemAdmin.Infrastructure.Generation.Scenarios;
 using Cads.Cds.SystemAdmin.Infrastructure.Generation.Utils;
 using Microsoft.Extensions.DependencyInjection;
+using System.Linq;
 
 namespace Cads.Cds.SystemAdmin.Infrastructure.Generation.Setup;
 
@@ -26,8 +28,18 @@ public static class ServiceCollectionExtensions
 
     private static void RegisterScenarios(this IServiceCollection services)
     {
-        services.AddTransient<IGenerationScenario, CtLocationBulkScenario>();
-        services.AddTransient<IGenerationScenario, CtLocationUpdateScenario>();
+        var scenarioTypes = typeof(ServiceCollectionExtensions).Assembly.GetTypes()
+            .Where(type => type.IsClass
+                && !type.IsAbstract
+                && !type.ContainsGenericParameters
+                && typeof(IGenerationScenario).IsAssignableFrom(type));
+
+        foreach (var scenarioType in scenarioTypes)
+        {
+            services.AddTransient(typeof(IGenerationScenario), scenarioType);
+        }
+
+        services.AddTransient<IScenarioOrchestrator, ScenarioOrchestrator>();
     }
 
     private static void RegisterUtils(this IServiceCollection services)

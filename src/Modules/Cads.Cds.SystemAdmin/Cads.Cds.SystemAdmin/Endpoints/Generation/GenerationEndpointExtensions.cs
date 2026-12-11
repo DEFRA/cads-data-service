@@ -22,11 +22,19 @@ public static class GenerationEndpointExtensions
     {
         const string generationRouteSegment = "/generation";
 
-        app.MapPost(generationRouteSegment, Generate)
+        const string generationScenariosRouteSegment = generationRouteSegment + "/scenarios";
+
+        const string generationDependenciesRouteSegment = generationRouteSegment + "/dependencies";
+
+        app.MapPost(generationRouteSegment, GenerateScenario)
             .Produces<CreateGenerationResponseDto>(StatusCodes.Status200OK)
             .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
 
-        app.MapGet($"{generationRouteSegment}/scenarios", GetScenarios)
+        app.MapPost(generationDependenciesRouteSegment, GenerateScenarioWithDependencies)
+            .Produces<CreateDependencyGenerationResponseDto>(StatusCodes.Status200OK)
+            .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+
+        app.MapGet(generationScenariosRouteSegment, GetScenarios)
             .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
 
         app.MapGet($"{generationRouteSegment}/cads/{{tableName}}/dependencies", GetDependencies<CadsGQDbContext>)
@@ -42,7 +50,7 @@ public static class GenerationEndpointExtensions
            .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
     }
 
-    private static async Task<IResult> Generate(
+    private static async Task<IResult> GenerateScenario(
         [FromBody] CreateGenerationRequest request,
         IValidator<CreateGenerationRequest> validator,
         IScenarioGenerationDispatcher dispatcher,
@@ -60,6 +68,39 @@ public static class GenerationEndpointExtensions
         };
 
         var result = await dispatcher.DispatchAsync(createGenerationRequestDto, cancellationToken);
+
+        return Results.Ok(result);
+    }
+
+    private static async Task<IResult> GenerateScenarioWithDependencies(
+        [FromBody] CreateDependencyGenerationRequest request,
+        IValidator<CreateDependencyGenerationRequest> validator,
+        IScenarioGenerationDispatcher dispatcher,
+        CancellationToken cancellationToken)
+    {
+        await validator.ValidateAndThrowAsync(request, cancellationToken);
+
+        var requestDto = new CreateDependencyGenerationRequestDto
+        {
+            Scenario = request.Scenario,
+            RowCount = request.RowCount,
+            BatchId = request.BatchId,
+            BusinessKeys = request.BusinessKeys,
+            AudType = request.AudType,
+            DependencyOverrides = request.DependencyOverrides?.ToDictionary(
+                kvp => kvp.Key,
+                kvp => new CreateGenerationRequestDto
+                {
+                    Scenario = kvp.Value.Scenario,
+                    RowCount = kvp.Value.RowCount,
+                    BatchId = kvp.Value.BatchId,
+                    BusinessKeys = kvp.Value.BusinessKeys,
+                    AudType = kvp.Value.AudType,
+                }
+            )
+        };
+
+        var result = await dispatcher.DispatchAsync(requestDto, cancellationToken);
 
         return Results.Ok(result);
     }
