@@ -8,7 +8,7 @@ using FluentAssertions;
 using Moq;
 using System.Net;
 
-namespace Cads.Cds.SystemAdmin.Tests.Component.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Component.Promotion.Endpoints;
 
 public class PromoteEndpointTests(SystemAdminTestFixture testFixture) : IClassFixture<SystemAdminTestFixture>
 {

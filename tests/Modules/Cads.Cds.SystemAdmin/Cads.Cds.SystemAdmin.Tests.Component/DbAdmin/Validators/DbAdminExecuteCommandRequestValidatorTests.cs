@@ -3,7 +3,7 @@ using Cads.Cds.SystemAdmin.Endpoints.DbAdmin.Validators;
 using FluentAssertions;
 using System.Text.Json;
 
-namespace Cads.Cds.SystemAdmin.Tests.Component.Validators;
+namespace Cads.Cds.SystemAdmin.Tests.Component.DbAdmin.Validators;
 
 public class DbAdminExecuteCommandRequestValidatorTests
 {

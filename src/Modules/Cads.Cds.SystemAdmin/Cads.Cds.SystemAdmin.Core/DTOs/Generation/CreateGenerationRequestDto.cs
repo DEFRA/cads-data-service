@@ -8,7 +8,10 @@ public class CreateGenerationRequestDto
 
     public int BatchId { get; set; }
 
-    public IEnumerable<decimal>? BusinessKeys { get; set; }
+    public IEnumerable<decimal>? UpdateBusinessKeys { get; set; }
+    public IEnumerable<decimal>? DeleteBusinessKeys { get; set; }
 
-    public string? AudType { get; set; }
+    // Resolved by the scenario; not part of the endpoint contract.
+    public IEnumerable<decimal>? BusinessKeys { get; set; }
+    public IEnumerable<decimal>? InsertBusinessKeys { get; set; }
 }

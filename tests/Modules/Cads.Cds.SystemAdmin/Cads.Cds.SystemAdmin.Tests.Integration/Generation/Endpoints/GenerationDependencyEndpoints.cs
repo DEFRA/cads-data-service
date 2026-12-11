@@ -2,7 +2,7 @@ using Cads.Cds.BuildingBlocks.Testing.Support.TestFixtures.Containers;
 using Cads.Cds.SystemAdmin.Testing.Support.ApiClients;
 using FluentAssertions;
 
-namespace Cads.Cds.SystemAdmin.Tests.Integration.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Integration.Generation.Endpoints;
 
 [Collection("SystemAdminIntegration"), Trait("Dependence", "testcontainers")]
 public class GenerationDependencyEndpointTests(ApiContainerFixture apiContainerFixture)

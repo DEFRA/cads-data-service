@@ -8,7 +8,7 @@ using Moq;
 using System.Net;
 using System.Text.Json;
 
-namespace Cads.Cds.SystemAdmin.Tests.Component.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Component.DbAdmin.Endpoints;
 
 public class DbAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassFixture<SystemAdminTestFixture>
 {

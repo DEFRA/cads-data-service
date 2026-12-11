@@ -1,6 +1,6 @@
 using Cads.Cds.BuildingBlocks.Application.Imports.Domain.Enums;
 
-namespace Cads.Cds.SystemAdmin.Application.Generation.Utils;
+namespace Cads.Cds.SystemAdmin.Application.Generation.Commands;
 
 public record CreateFileNameCommand
 {

@@ -7,7 +7,7 @@ using Cads.Cds.SystemAdmin.Testing.Support.ApiClients;
 using FluentAssertions;
 using System.Net;
 
-namespace Cads.Cds.SystemAdmin.Tests.Integration.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Integration.FileImport.Endpoints;
 
 [Collection("SystemAdminIntegration"), Trait("Dependence", "testcontainers")]
 public class FileImportEndpointTests(ApiContainerFixture apiContainerFixture)
