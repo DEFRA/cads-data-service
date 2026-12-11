@@ -14,8 +14,8 @@ public sealed class CreateGenerationRequestValidator
             .WithMessage("Scenario is required.");
 
         RuleFor(x => x)
-            .Must(r => (r.BusinessKeys is not null) ^ r.RowCount.HasValue)
-            .WithMessage("Exactly one of Business keys or Row count must be provided.");
+            .Must(r => r.RowCount.HasValue || r.UpdateBusinessKeys is not null || r.DeleteBusinessKeys is not null)
+            .WithMessage("Provide RowCount and/or UpdateBusinessKeys/DeleteBusinessKeys.");
 
         RuleFor(x => x.RowCount)
             .GreaterThan(0)
@@ -26,9 +26,28 @@ public sealed class CreateGenerationRequestValidator
             .InclusiveBetween(CtsmFilenameGenerator.MinBatchId, CtsmFilenameGenerator.MaxBatchId)
             .WithMessage($"Batch ID must be between {CtsmFilenameGenerator.MinBatchId} and {CtsmFilenameGenerator.MaxBatchId}.");
 
-        RuleFor(x => x.BusinessKeys)
+        RuleFor(x => x.UpdateBusinessKeys)
             .NotEmpty()
-            .When(x => x.BusinessKeys is not null)
-            .WithMessage("Business keys are required.");
+            .When(x => x.UpdateBusinessKeys is not null)
+            .WithMessage("Update business keys cannot be empty when supplied.");
+
+        RuleFor(x => x.DeleteBusinessKeys)
+            .NotEmpty()
+            .When(x => x.DeleteBusinessKeys is not null)
+            .WithMessage("Delete business keys cannot be empty when supplied.");
+
+        RuleFor(x => x.UpdateBusinessKeys)
+            .Must(keys => keys!.Distinct().Count() == keys!.Count())
+            .When(x => x.UpdateBusinessKeys is not null)
+            .WithMessage("Update business keys must be unique.");
+
+        RuleFor(x => x.DeleteBusinessKeys)
+            .Must(keys => keys!.Distinct().Count() == keys!.Count())
+            .When(x => x.DeleteBusinessKeys is not null)
+            .WithMessage("Delete business keys must be unique.");
+
+        RuleFor(x => x)
+            .Must(r => !(r.UpdateBusinessKeys ?? []).Intersect(r.DeleteBusinessKeys ?? []).Any())
+            .WithMessage("A business key cannot be both updated and deleted in the same file.");
     }
 }
