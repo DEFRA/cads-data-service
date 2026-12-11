@@ -1,3 +1,4 @@
+using Cads.Cds.SystemAdmin.Application.Generation.Commands;
 using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
@@ -190,12 +191,13 @@ public class ContentGeneratorTests
         var businessKeysAllocator = new Mock<IBusinessKeysAllocator>();
         var keys = new[] { 100m, 101m };
         var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
-        var scenario = new CtLocationUpdateScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
+        var scenario = new CtLocationDailyDeltaScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
         var result = await scenario.ExecuteAsync(
             new CreateGenerationRequestDto
             {
                 Scenario = scenario.Name,
-                BusinessKeys = keys
+                UpdateBusinessKeys = keys,
+               
             },
              new GenerationContext(rows),
             TestContext.Current.CancellationToken);

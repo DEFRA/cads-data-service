@@ -1,5 +1,6 @@
 using Cads.Cds.BuildingBlocks.Application.Imports.Domain.Enums;
 using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
+using Cads.Cds.SystemAdmin.Application.Generation.Extensions;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsTransactions.Contexts;
@@ -11,12 +12,12 @@ using System.Collections.Generic;
 
 namespace Cads.Cds.SystemAdmin.Infrastructure.Generation.Scenarios.CtLocationScenarios;
 
-public class CtLocationUpdateScenario(
+public class CtLocationDailyDeltaScenario(
     CtsTransactionsGQDbContext dbContext,
     IFileNameGenerator fileNameGenerator,
     IFileAssembler fileAssembler,
     IBusinessKeysAllocator businessKeysAllocator)
-    : GenerationScenario<CtLocation>("ct_location_update_scenario", ImportActionType.Delta, dbContext, fileNameGenerator, fileAssembler, businessKeysAllocator)
+    : GenerationScenario<CtLocation>("ct_location_daily_delta_scenario", ImportActionType.Delta, dbContext, fileNameGenerator, fileAssembler, businessKeysAllocator)
 {
     protected override RuleBuilder<CtLocation>? OverrideRulesBuilder { get; init; } =
         new RuleBuilder<CtLocation>([])
@@ -31,21 +32,19 @@ public class CtLocationUpdateScenario(
             .RuleFor(r => r.LocEffectiveTo, () => null)
             .RuleFor(r => r.LocCessationReason, () => null)
             .RuleFor(r => r.LocPremisesType, () => "FARM")
-            .RuleFor(r => r.LocReasonCode, () => "01")
-            .RuleFor(r => r.LocAudId, () => DateTime.UtcNow.Ticks)
-            .RuleFor(r => r.LocAudDatetime, () => DateTime.UtcNow)
-            .RuleFor(r => r.LocAudType, () => "I");
+            .RuleFor(r => r.LocReasonCode, () => "01");
 
-    // configure the per-item transform for delta generation
+    // Per-row: key, audit type (I/U/D from the request), and audit id/datetime.
     protected override Func<CreateGenerationRequestDto, CtLocation, GenerationRowContext, CtLocation>? Transform { get; init; } =
        (request, entity, row) =>
        {
            entity.LocId = row.BusinessKey;
+           entity.LocAudType = request.ResolveAudType(row.BusinessKey);
 
-           if (!string.IsNullOrEmpty(request.AudType))
-           {
-               entity.LocAudType = request.AudType;
-           }
+           // Monotonic per row so "ascending audit datetime" holds and audit ids cannot collide.
+           var seq = (long)(entity.RecordCount ?? 1);
+           entity.LocAudDatetime = DateTime.UtcNow.Date.AddSeconds(seq);
+           entity.LocAudId = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000 + seq;
 
            return entity;
        };
@@ -56,7 +55,7 @@ public class CtLocationUpdateScenario(
         defaultColumnDefinitions[nameof(CtLocation.RecordType)].Order = 0;
         defaultColumnDefinitions[nameof(CtLocation.RecordCount)].Order = 1;
 
-        // Exclude columns that should not be visible in the generated output for the update scenario
+        // Exclude columns that should not be visible in the generated output (audit columns stay visible)
         defaultColumnDefinitions[nameof(CtLocation.TransId)].IsVisible = false;
         defaultColumnDefinitions[nameof(CtLocation.TransType)].IsVisible = false;
         defaultColumnDefinitions[nameof(CtLocation.RowNumber)].IsVisible = false;

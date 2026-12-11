@@ -26,6 +26,8 @@ public class FileAssembler : IFileAssembler
 
     private const string FieldDateOnlyFormat = "dd-MMM-yy";
 
+    private const string FieldDateTimeFormat = "dd-MMM-yyyy HH:mm:ss";
+
     public string Create(string fileName, DateTime fileCreatedDateTime, IReadOnlyList<IReadOnlyDictionary<string, object?>> data)
     {
         if (data == null || data.Count == 0)
@@ -68,12 +70,13 @@ public class FileAssembler : IFileAssembler
 
         for (var i = 0; i < data.Count; i++)
         {
-            var formattedValues = data[i].Values.Select(v =>
+            var formattedValues = data[i].Values.Select(v => v switch
             {
-                if (v == null) return string.Empty;
-                if (v is DateTime dt) return dt.ToString(FieldDateOnlyFormat, CultureInfo.InvariantCulture);
-                if (v is DateTimeOffset dto) return dto.ToString(FieldDateOnlyFormat, CultureInfo.InvariantCulture);
-                return v.ToString() ?? string.Empty;
+                null => string.Empty,
+                DateOnly d => d.ToString(FieldDateOnlyFormat, CultureInfo.InvariantCulture),
+                DateTime dt => dt.ToString(FieldDateTimeFormat, CultureInfo.InvariantCulture).ToUpperInvariant(),
+                DateTimeOffset dto => dto.ToString(FieldDateTimeFormat, CultureInfo.InvariantCulture).ToUpperInvariant(),
+                _ => v.ToString() ?? string.Empty
             });
 
             sb.AppendLine(string.Join(Separator, formattedValues));

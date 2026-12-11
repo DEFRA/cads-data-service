@@ -15,4 +15,7 @@ public class CreateGenerationResponseDto
 
     [JsonPropertyName("businessKeys")]
     public required IEnumerable<decimal> BusinessKeys { get; set; }
+
+    [JsonPropertyName("insertedBusinessKeys")]
+    public IEnumerable<decimal>? InsertedBusinessKeys { get; set; }
 }

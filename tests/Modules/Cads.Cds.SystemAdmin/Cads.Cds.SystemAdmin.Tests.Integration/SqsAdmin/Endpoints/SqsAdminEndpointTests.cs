@@ -8,7 +8,7 @@ using Cads.Cds.SystemAdmin.Testing.Support.Factories.Authorization;
 using FluentAssertions;
 using System.Net;
 
-namespace Cads.Cds.SystemAdmin.Tests.Integration.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Integration.SqsAdmin.Endpoints;
 
 [Collection("SystemAdminIntegration"), Trait("Dependence", "testcontainers")]
 public class SqsAdminEndpointTests(ApiContainerFixture apiContainerFixture)
