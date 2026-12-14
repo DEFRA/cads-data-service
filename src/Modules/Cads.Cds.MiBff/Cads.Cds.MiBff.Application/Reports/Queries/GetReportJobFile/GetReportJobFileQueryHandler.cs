@@ -57,7 +57,7 @@ public class GetReportJobFileQueryHandler(
                     return await BuildPagedJsonResultAsync(decrypted, request.Page, request.PageSize, cancellationToken);
                 }
                 // If no page size is specified, return the entire JSON result.
-                var result = JsonSerializer.Deserialize<IReadOnlyList<JsonElement>>(decrypted, JsonSerializerOptions.Web)
+                var result = await JsonSerializer.DeserializeAsync<IReadOnlyList<JsonElement>>(decrypted, JsonSerializerOptions.Web, cancellationToken)
                              ?? new List<JsonElement>(Array.Empty<JsonElement>());
                 return new JsonReportResult(result);
             }
