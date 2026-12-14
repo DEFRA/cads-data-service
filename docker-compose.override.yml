@@ -59,7 +59,6 @@ services:
       - ${APPDATA}/Microsoft/UserSecrets:/root/.microsoft/usersecrets:ro
       - ${APPDATA}/ASP.NET/Https:/home/app/.aspnet/https:ro
       - ${APPDATA}/ASP.NET/Https:/root/.aspnet/https:ro
-    depends_on: []
     env_file:
       - ./compose/postgres.env
       - ./compose/aws.env
@@ -74,7 +73,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_REF_DB:-reference_schema}
     ports:
-      - "54432:5432"
+      - "15432:5432"
     volumes:
       - reference-postgres-data:/var/lib/postgresql/data
       - "./compose/postgres/config:/etc/postgres-config"
@@ -92,6 +91,7 @@ services:
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-pgadmin@pgadmin.com}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-pgadmin}
+      PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
     ports:
       - 16543:80
     volumes:
