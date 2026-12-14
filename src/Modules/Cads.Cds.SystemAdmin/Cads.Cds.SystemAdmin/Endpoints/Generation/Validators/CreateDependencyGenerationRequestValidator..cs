@@ -13,9 +13,9 @@ public sealed class CreateDependencyGenerationRequestValidator
             .NotEmpty()
             .WithMessage("Scenario is required.");
 
-        RuleFor(x => x)
-            .Must(r => r.RowCount.HasValue || r.UpdateBusinessKeys is not null || r.DeleteBusinessKeys is not null)
-            .WithMessage("Provide RowCount and/or UpdateBusinessKeys/DeleteBusinessKeys.");
+        RuleFor(x => x.RowCount)
+            .NotNull()
+            .WithMessage("Row count is required when generating dependencies.");
 
         RuleFor(x => x.RowCount)
             .GreaterThan(0)
@@ -27,27 +27,15 @@ public sealed class CreateDependencyGenerationRequestValidator
             .WithMessage($"Batch ID must be between {CtsmFilenameGenerator.MinBatchId} and {CtsmFilenameGenerator.MaxBatchId}.");
 
         RuleFor(x => x.UpdateBusinessKeys)
-            .NotEmpty()
-            .When(x => x.UpdateBusinessKeys is not null)
-            .WithMessage("Update business keys cannot be empty when supplied.");
+            .Null()
+            .WithMessage("Update business keys are not supported when generating dependencies.");
 
         RuleFor(x => x.DeleteBusinessKeys)
-            .NotEmpty()
-            .When(x => x.DeleteBusinessKeys is not null)
-            .WithMessage("Delete business keys cannot be empty when supplied.");
+            .Null()
+            .WithMessage("Delete business keys are not supported when generating dependencies.");
 
-        RuleFor(x => x.UpdateBusinessKeys)
-            .Must(keys => keys!.Distinct().Count() == keys!.Count())
-            .When(x => x.UpdateBusinessKeys is not null)
-            .WithMessage("Update business keys must be unique.");
-
-        RuleFor(x => x.DeleteBusinessKeys)
-            .Must(keys => keys!.Distinct().Count() == keys!.Count())
-            .When(x => x.DeleteBusinessKeys is not null)
-            .WithMessage("Delete business keys must be unique.");
-
-        RuleFor(x => x)
-            .Must(r => !(r.UpdateBusinessKeys ?? []).Intersect(r.DeleteBusinessKeys ?? []).Any())
-            .WithMessage("A business key cannot be both updated and deleted in the same file.");
+        RuleForEach(x => x.DependencyOverrides!)
+            .Must(o => o.Value.UpdateBusinessKeys is null && o.Value.DeleteBusinessKeys is null)
+            .WithMessage("Update and delete business keys are not supported in dependency overrides.");
     }
 }

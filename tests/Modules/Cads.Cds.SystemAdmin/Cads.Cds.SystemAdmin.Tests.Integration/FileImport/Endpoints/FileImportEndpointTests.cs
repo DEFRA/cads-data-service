@@ -523,7 +523,7 @@ public class FileImportEndpointTests(ApiContainerFixture apiContainerFixture)
 
         var index = 0;
 
-        foreach (var item in dto)
+        foreach (var item in dto.OrderBy(x => x.Id))
         {
             index++;
             item.GroupKey.Should().Be(testGroupKey);

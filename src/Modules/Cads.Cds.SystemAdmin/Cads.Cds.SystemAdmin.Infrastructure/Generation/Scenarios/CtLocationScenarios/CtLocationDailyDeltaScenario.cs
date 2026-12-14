@@ -1,6 +1,5 @@
 using Cads.Cds.BuildingBlocks.Application.Imports.Domain.Enums;
 using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
-using Cads.Cds.SystemAdmin.Application.Generation.Extensions;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsTransactions.Contexts;
@@ -15,9 +14,8 @@ namespace Cads.Cds.SystemAdmin.Infrastructure.Generation.Scenarios.CtLocationSce
 public class CtLocationDailyDeltaScenario(
     CtsTransactionsGQDbContext dbContext,
     IFileNameGenerator fileNameGenerator,
-    IFileAssembler fileAssembler,
-    IBusinessKeysAllocator businessKeysAllocator)
-    : GenerationScenario<CtLocation>("ct_location_daily_delta_scenario", ImportActionType.Delta, dbContext, fileNameGenerator, fileAssembler, businessKeysAllocator)
+    IFileAssembler fileAssembler)
+    : GenerationScenario<CtLocation>("ct_location_daily_delta_scenario", ImportActionType.Delta, dbContext, fileNameGenerator, fileAssembler)
 {
     protected override RuleBuilder<CtLocation>? OverrideRulesBuilder { get; init; } =
         new RuleBuilder<CtLocation>([])
@@ -39,7 +37,7 @@ public class CtLocationDailyDeltaScenario(
        (request, entity, row) =>
        {
            entity.LocId = row.BusinessKey;
-           entity.LocAudType = request.ResolveAudType(row.BusinessKey);
+           entity.LocAudType = row.AudType;
 
            // Monotonic per row so "ascending audit datetime" holds and audit ids cannot collide.
            var seq = (long)(entity.RecordCount ?? 1);

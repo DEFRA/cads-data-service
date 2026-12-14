@@ -85,17 +85,13 @@ public static class GenerationEndpointExtensions
             Scenario = request.Scenario,
             RowCount = request.RowCount,
             BatchId = request.BatchId,
-            UpdateBusinessKeys = request.UpdateBusinessKeys,
-            DeleteBusinessKeys = request.DeleteBusinessKeys,
             DependencyOverrides = request.DependencyOverrides?.ToDictionary(
                 kvp => kvp.Key,
                 kvp => new CreateGenerationRequestDto
                 {
                     Scenario = kvp.Value.Scenario,
                     RowCount = kvp.Value.RowCount,
-                    BatchId = kvp.Value.BatchId,
-                    UpdateBusinessKeys = kvp.Value.UpdateBusinessKeys,
-                    DeleteBusinessKeys = kvp.Value.DeleteBusinessKeys
+                    BatchId = kvp.Value.BatchId
                 }
             )
         };
