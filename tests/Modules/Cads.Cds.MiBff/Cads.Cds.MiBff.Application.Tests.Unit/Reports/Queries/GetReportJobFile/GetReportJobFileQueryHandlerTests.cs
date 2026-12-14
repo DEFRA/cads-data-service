@@ -28,7 +28,7 @@ public class GetReportJobFileQueryHandlerTests
 
     private readonly Guid _jobId = Guid.NewGuid();
     private const string ReportKey = GetGbCattleDeathsQuery.ExpectedKey;
-    private static readonly GetGbCattleDeathsQuery Query = new(ReportKey, 2024);
+    private static readonly GetGbCattleDeathsQuery Query = new(ReportKey, new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1));
 
     public GetReportJobFileQueryHandlerTests()
     {
@@ -139,46 +139,81 @@ public class GetReportJobFileQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WithJsonFileTypeAndModelTypeRegistered_ReturnsDeserialisedPayload()
+    public async Task Handle_WithJsonFileTypeAndNoPageSize_ReturnsAllRows()
     {
         SeedJob();
         SeedModelType(typeof(MiDeathSummary));
-        SeedStoredBytes(Encoding.UTF8.GetBytes("""[{"deathYear":2024}]"""));
+        SeedStoredBytes(BuildJsonArrayBytes(501));
 
         var result = await CreateSut().Handle(
             new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json },
             TestContext.Current.CancellationToken);
 
         var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
-            .Should().BeOfType<PagedReportPayload>().Subject;
+            .Should().BeAssignableTo<IReadOnlyList<JsonElement>>().Subject;
 
-        payload.Page.Should().Be(1);
-        payload.PageSize.Should().Be(GetReportJobFileQueryHandler.JsonPageSize);
-        payload.HasMore.Should().BeFalse();
-        payload.Items.Should().ContainSingle();
-        payload.Items[0].GetProperty("deathYear").GetInt32().Should().Be(2024);
+        payload.Should().HaveCount(501);
+        payload[0].GetProperty("deathYear").GetInt32().Should().Be(1);
+        payload[^1].GetProperty("deathYear").GetInt32().Should().Be(501);
+    }
+
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(0, 2)]
+    public async Task Handle_WithZeroPageSize_ReturnsAllRowsRegardlessOfPage(int pageSize, int page)
+    {
+        SeedJob();
+        SeedModelType(typeof(MiDeathSummary));
+        SeedStoredBytes(BuildJsonArrayBytes(3));
+
+        var result = await CreateSut().Handle(
+            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, PageSize = pageSize, Page = page },
+            TestContext.Current.CancellationToken);
+
+        var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
+            .Should().BeAssignableTo<IReadOnlyList<JsonElement>>().Subject;
+
+        payload.Select(item => item.GetProperty("deathYear").GetInt32()).Should().Equal(1, 2, 3);
     }
 
     [Fact]
-    public async Task Handle_WithJsonFileTypeDefaultPage_ReturnsFirstPageWithHasMoreTrue_WhenMoreThanPageSizeRows()
+    public async Task Handle_WithEmptyJsonArrayAndNoPageSize_ReturnsEmptyArray()
     {
         SeedJob();
         SeedModelType(typeof(MiDeathSummary));
-        SeedStoredBytes(BuildJsonArrayBytes(GetReportJobFileQueryHandler.JsonPageSize + 1));
+        SeedStoredBytes(BuildJsonArrayBytes(0));
 
         var result = await CreateSut().Handle(
             new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json },
+            TestContext.Current.CancellationToken);
+
+        result.Should().BeOfType<JsonReportResult>().Subject.Payload
+            .Should().BeAssignableTo<IReadOnlyList<JsonElement>>().Which.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(500)]
+    public async Task Handle_WithPageSize_ReturnsFirstPageWithHasMoreTrue_WhenMoreThanPageSizeRows(int pageSize)
+    {
+        SeedJob();
+        SeedModelType(typeof(MiDeathSummary));
+        SeedStoredBytes(BuildJsonArrayBytes(pageSize + 1));
+
+        var result = await CreateSut().Handle(
+            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, PageSize = pageSize },
             TestContext.Current.CancellationToken);
 
         var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
             .Should().BeOfType<PagedReportPayload>().Subject;
 
         payload.Page.Should().Be(1);
-        payload.PageSize.Should().Be(GetReportJobFileQueryHandler.JsonPageSize);
+        payload.PageSize.Should().Be(pageSize);
         payload.HasMore.Should().BeTrue();
-        payload.Items.Should().HaveCount(GetReportJobFileQueryHandler.JsonPageSize);
+        payload.Items.Should().HaveCount(pageSize);
         payload.Items[0].GetProperty("deathYear").GetInt32().Should().Be(1);
-        payload.Items[^1].GetProperty("deathYear").GetInt32().Should().Be(GetReportJobFileQueryHandler.JsonPageSize);
+        payload.Items[^1].GetProperty("deathYear").GetInt32().Should().Be(pageSize);
     }
 
     [Fact]
@@ -186,17 +221,19 @@ public class GetReportJobFileQueryHandlerTests
     {
         SeedJob();
         SeedModelType(typeof(MiDeathSummary));
-        SeedStoredBytes(BuildJsonArrayBytes(GetReportJobFileQueryHandler.JsonPageSize));
+        const int pageSize = 3;
+        SeedStoredBytes(BuildJsonArrayBytes(pageSize));
 
         var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json },
+            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, PageSize = pageSize },
             TestContext.Current.CancellationToken);
 
         var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
             .Should().BeOfType<PagedReportPayload>().Subject;
 
         payload.HasMore.Should().BeFalse();
-        payload.Items.Should().HaveCount(GetReportJobFileQueryHandler.JsonPageSize);
+        payload.PageSize.Should().Be(pageSize);
+        payload.Items.Should().HaveCount(pageSize);
     }
 
     [Fact]
@@ -204,21 +241,22 @@ public class GetReportJobFileQueryHandlerTests
     {
         SeedJob();
         SeedModelType(typeof(MiDeathSummary));
-        var pageSize = GetReportJobFileQueryHandler.JsonPageSize;
-        SeedStoredBytes(BuildJsonArrayBytes(pageSize + 10));
+        const int pageSize = 3;
+        SeedStoredBytes(BuildJsonArrayBytes(pageSize + 2));
 
         var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, Page = 2 },
+            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, Page = 2, PageSize = pageSize },
             TestContext.Current.CancellationToken);
 
         var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
             .Should().BeOfType<PagedReportPayload>().Subject;
 
         payload.Page.Should().Be(2);
+        payload.PageSize.Should().Be(pageSize);
         payload.HasMore.Should().BeFalse();
-        payload.Items.Should().HaveCount(10);
+        payload.Items.Should().HaveCount(2);
         payload.Items[0].GetProperty("deathYear").GetInt32().Should().Be(pageSize + 1);
-        payload.Items[^1].GetProperty("deathYear").GetInt32().Should().Be(pageSize + 10);
+        payload.Items[^1].GetProperty("deathYear").GetInt32().Should().Be(pageSize + 2);
     }
 
     [Fact]
@@ -229,7 +267,7 @@ public class GetReportJobFileQueryHandlerTests
         SeedStoredBytes(BuildJsonArrayBytes(5));
 
         var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, Page = 2 },
+            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, Page = 3, PageSize = 3 },
             TestContext.Current.CancellationToken);
 
         var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
@@ -247,7 +285,7 @@ public class GetReportJobFileQueryHandlerTests
         SeedStoredBytes(BuildJsonArrayBytes(3));
 
         var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, Page = 0 },
+            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, Page = 0, PageSize = 3 },
             TestContext.Current.CancellationToken);
 
         var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload

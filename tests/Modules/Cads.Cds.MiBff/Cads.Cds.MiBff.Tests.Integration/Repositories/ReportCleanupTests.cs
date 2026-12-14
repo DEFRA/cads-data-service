@@ -207,7 +207,7 @@ public class ReportCleanupTests(ReportCleanupFixture fixture)
             ReportJobId = id,
             ReportKey = "gb_cattle_deaths",
             ExternalSubject = "cleanup-integration-test",
-            RequestPayload = "{\"year\":2026}",
+            RequestPayload = "{\"startDate\":\"2024-01-01\",\"endDate\":\"2024-12-31\"}",
             Status = status,
             S3Key = $"mibff-reports/gbcattledeaths/{id}",
             CreatedAt = DateTimeOffset.UtcNow.AddHours(-2),

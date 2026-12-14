@@ -111,6 +111,7 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
         [FromRoute] Guid jobId,
         [FromQuery] string? fileType,
         [FromQuery] int? page,
+        [FromQuery] int? pageSize,
         CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<ReportFileType>(fileType ?? nameof(ReportFileType.Xlsx), ignoreCase: true, out var parsedFileType))
@@ -119,12 +120,16 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
         if (page is < 1)
             return BadRequest("page must be 1 or greater.");
 
+        if (pageSize is < 1)
+            return BadRequest("page size must be 1 or greater.");
+
         var query = new GetReportJobFileQuery
         {
             ReportKey = reportKey,
             JobId = jobId,
             FileType = parsedFileType,
-            Page = page ?? 1
+            Page = page ?? 1,
+            PageSize = pageSize ?? 0
         };
 
         var result = await _mediator.Send(query, cancellationToken);

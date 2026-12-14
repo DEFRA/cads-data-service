@@ -17,9 +17,9 @@ namespace Cads.Cds.MiBff.Tests.Component.Reports;
 public class ProcessReportJobTests
 {
     [Theory]
-    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":2026}", "gbcattledeaths")]
-    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":4}", "gbcattleregistrations")]
-    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":2025}", "gbcattleimports")]
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}", "gbcattledeaths")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}", "gbcattleregistrations")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"startDate\":\"2025-01-01\",\"endDate\":\"2025-12-31\"}", "gbcattleimports")]
     public async Task GivenPendingJob_WhenProcessed_ThenEncryptedJsonIsStoredAndJobCompletes(
         string reportKey, string requestPayload, string storageSegment)
     {
@@ -81,10 +81,10 @@ public class ProcessReportJobTests
     }
 
     [Theory]
-    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":0}")]
-    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":0,\"month\":4}")]
-    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":0}")]
-    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":0}")]
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"startDate\":\"1997-01-01\",\"endDate\":\"1998-01-01\"}")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"startDate\":\"2024-05-01\",\"endDate\":\"2024-04-01\"}")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"startDate\":\"2024-04-01\",\"endDate\":\"2024-04-01\"}")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"startDate\":\"2000-01-01\",\"endDate\":\"2003-01-02\"}")]
     public async Task GivenInvalidParameters_WhenProcessed_ThenJobFailsWithoutUploading(string reportKey, string requestPayload)
     {
         await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);

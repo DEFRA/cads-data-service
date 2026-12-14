@@ -14,16 +14,16 @@ public class GetGbCattleDeathsQueryHandlerTests
     private GetGbCattleDeathsQueryHandler CreateSut() => new(_repositoryMock.Object);
 
     [Fact]
-    public async Task Handle_QueriesRepositoryForWholeYear()
+    public async Task Handle_QueriesRepositoryForRequestedDateRange()
     {
         _repositoryMock
             .Setup(r => r.GetDeathSummaryAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        await CreateSut().Handle(new GetGbCattleDeathsQuery(GetGbCattleDeathsQuery.ExpectedKey, 2024), TestContext.Current.CancellationToken);
+        await CreateSut().Handle(new GetGbCattleDeathsQuery(GetGbCattleDeathsQuery.ExpectedKey, new DateOnly(2024, 2, 15), new DateOnly(2025, 3, 10)), TestContext.Current.CancellationToken);
 
         _repositoryMock.Verify(r => r.GetDeathSummaryAsync(
-            new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1), It.IsAny<CancellationToken>()), Times.Once);
+            new DateOnly(2024, 2, 15), new DateOnly(2025, 3, 10), TestContext.Current.CancellationToken), Times.Once);
     }
 
     [Fact]
@@ -38,7 +38,7 @@ public class GetGbCattleDeathsQueryHandlerTests
             ]);
 
         var result = await CreateSut().Handle(
-            new GetGbCattleDeathsQuery(GetGbCattleDeathsQuery.ExpectedKey, 2024), TestContext.Current.CancellationToken);
+            new GetGbCattleDeathsQuery(GetGbCattleDeathsQuery.ExpectedKey, new DateOnly(2024, 1, 1), new DateOnly(2024, 3, 1)), TestContext.Current.CancellationToken);
 
         result.ContentType.Should().Be("application/json");
         result.FileName.Should().StartWith("gb_cattle_deaths_").And.EndWith(".json");
@@ -61,7 +61,7 @@ public class GetGbCattleDeathsQueryHandlerTests
             .ReturnsAsync([]);
 
         var result = await CreateSut().Handle(
-            new GetGbCattleDeathsQuery(GetGbCattleDeathsQuery.ExpectedKey, 2000), TestContext.Current.CancellationToken);
+            new GetGbCattleDeathsQuery(GetGbCattleDeathsQuery.ExpectedKey, new DateOnly(2000, 1, 1), new DateOnly(2001, 1, 1)), TestContext.Current.CancellationToken);
 
         new StreamReader(result.Stream).ReadToEnd().Should().Be("[]");
     }

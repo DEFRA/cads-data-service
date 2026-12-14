@@ -68,7 +68,7 @@ public class GetReportJobFileStorageTests
     private static async Task<Guid> SeedCompletedJobAsync(
         MiBffWebApplicationFactory factory,
         string reportKey = GetGbCattleDeathsQuery.ExpectedKey,
-        string requestPayload = "{\"year\":2026}")
+        string requestPayload = "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}")
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<FakeMiReportJobRepository>();
@@ -93,9 +93,9 @@ public class GetReportJobFileStorageTests
     }
 
     [Theory]
-    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":2026}")]
-    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":4}")]
-    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":2025}")]
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"startDate\":\"2025-01-01\",\"endDate\":\"2025-12-31\"}")]
     public async Task GivenCompletedJob_WhenXlsxRequested_UploadsToReportsBucketAndReturnsPresignedDownloadUrl(
         string reportKey, string requestPayload)
     {
@@ -133,10 +133,10 @@ public class GetReportJobFileStorageTests
     }
 
     [Theory]
-    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":2026}", "numberOfDeaths")]
-    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":4}", "numberOfBirths")]
-    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":2025}", "numberOfImports")]
-    public async Task GivenCompletedJob_WhenJsonRequested_ReturnsPagedReportData(
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}", "numberOfDeaths")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}", "numberOfBirths")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"startDate\":\"2025-01-01\",\"endDate\":\"2025-12-31\"}", "numberOfImports")]
+    public async Task GivenCompletedJob_WhenJsonRequested_ReturnsFullOrPagedReportData(
         string reportKey, string requestPayload, string countProperty)
     {
         await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);
@@ -155,22 +155,63 @@ public class GetReportJobFileStorageTests
             await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
             cancellationToken: TestContext.Current.CancellationToken);
         var payload = document.RootElement;
-        payload.GetProperty("page").GetInt32().Should().Be(1);
-        payload.GetProperty("pageSize").GetInt32().Should().Be(500);
-        payload.GetProperty("hasMore").GetBoolean().Should().BeFalse();
-        var items = payload.GetProperty("items");
-        items.GetArrayLength().Should().BeGreaterThan(0);
-        items[0].GetProperty(countProperty).ValueKind.Should().Be(JsonValueKind.Number);
+        payload.ValueKind.Should().Be(JsonValueKind.Array);
+        var count = payload.GetArrayLength();
+        count.Should().BeGreaterThan(0);
+        payload[0].GetProperty(countProperty).ValueKind.Should().Be(JsonValueKind.Number);
+
+        var zeroSizeResponse = await client.GetAsync(
+            $"/api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json&page=2&pageSize=0", TestContext.Current.CancellationToken);
+        zeroSizeResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var zeroSize = await JsonDocument.ParseAsync(
+            await zeroSizeResponse.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
+            cancellationToken: TestContext.Current.CancellationToken);
+        zeroSize.RootElement.GetRawText().Should().Be(payload.GetRawText());
+
+        var firstPageResponse = await client.GetAsync(
+            $"/api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json&pageSize=1", TestContext.Current.CancellationToken);
+        firstPageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var firstPage = await JsonDocument.ParseAsync(
+            await firstPageResponse.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
+            cancellationToken: TestContext.Current.CancellationToken);
+        firstPage.RootElement.GetProperty("page").GetInt32().Should().Be(1);
+        firstPage.RootElement.GetProperty("pageSize").GetInt32().Should().Be(1);
+        firstPage.RootElement.GetProperty("hasMore").GetBoolean().Should().Be(count > 1);
+        var firstItems = firstPage.RootElement.GetProperty("items");
+        firstItems.GetArrayLength().Should().Be(1);
+        firstItems[0].GetRawText().Should().Be(payload[0].GetRawText());
 
         var nextPageResponse = await client.GetAsync(
-            $"/api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json&page=2", TestContext.Current.CancellationToken);
+            $"/api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json&page=2&pageSize=1", TestContext.Current.CancellationToken);
         nextPageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         using var nextPage = await JsonDocument.ParseAsync(
             await nextPageResponse.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
             cancellationToken: TestContext.Current.CancellationToken);
         nextPage.RootElement.GetProperty("page").GetInt32().Should().Be(2);
-        nextPage.RootElement.GetProperty("items").GetArrayLength().Should().Be(0);
-        nextPage.RootElement.GetProperty("hasMore").GetBoolean().Should().BeFalse();
+        nextPage.RootElement.GetProperty("pageSize").GetInt32().Should().Be(1);
+        var nextItems = nextPage.RootElement.GetProperty("items");
+        nextItems.GetArrayLength().Should().Be(count > 1 ? 1 : 0);
+        nextPage.RootElement.GetProperty("hasMore").GetBoolean().Should().Be(count > 2);
+        if (count > 1)
+            nextItems[0].GetRawText().Should().Be(payload[1].GetRawText());
+    }
+
+    [Fact]
+    public async Task GivenNegativePageSize_WhenJsonRequested_ReturnsBadRequest()
+    {
+        await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);
+        using var client = factory.CreateClient();
+        client.AddJwt();
+
+        var objects = new Dictionary<string, byte[]>();
+        WireUpS3(factory, objects);
+        var jobId = await SeedCompletedJobAsync(factory);
+
+        var response = await client.GetAsync(
+            $"/api/v1/bff/mi/reports/{GetGbCattleDeathsQuery.ExpectedKey}/job/{jobId}?fileType=json&pageSize=-1",
+            TestContext.Current.CancellationToken);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]

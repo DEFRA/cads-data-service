@@ -9,4 +9,5 @@ public class GetReportJobFileQuery : IQuery<IReportResult>
     public required Guid JobId { get; init; }
     public ReportFileType FileType { get; init; } = ReportFileType.Xlsx;
     public int Page { get; init; } = 1;
+    public int PageSize { get; init; } = 0;
 }

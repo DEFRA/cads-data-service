@@ -20,7 +20,7 @@ public class ReportJobProcessorTests
     private readonly Mock<IReportFileStore> _fileStoreMock = new();
 
     private readonly Guid _jobId = Guid.NewGuid();
-    private readonly GetGbCattleDeathsQuery _query = new(GetGbCattleDeathsQuery.ExpectedKey, 2024);
+    private readonly GetGbCattleDeathsQuery _query = new(GetGbCattleDeathsQuery.ExpectedKey, new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1));
 
     private string ExpectedKey => $"mibff-reports/gbcattledeaths/{_jobId}";
 

@@ -23,8 +23,6 @@ public class GetReportJobFileQueryHandler(
     IMiBffUnitOfWork unitOfWork)
     : IQueryHandler<GetReportJobFileQuery, IReportResult>
 {
-    public const int JsonPageSize = 500;
-
     public async Task<IReportResult> Handle(GetReportJobFileQuery request, CancellationToken cancellationToken)
     {
         var job = await reportJobRepository.GetByReportJobIdAsync(request.JobId, cancellationToken)
@@ -54,7 +52,14 @@ public class GetReportJobFileQueryHandler(
         {
             if (request.FileType == ReportFileType.Json)
             {
-                return await BuildPagedJsonResultAsync(decrypted, request.Page, cancellationToken);
+                if (request.PageSize != 0)
+                {
+                    return await BuildPagedJsonResultAsync(decrypted, request.Page, request.PageSize, cancellationToken);
+                }
+                // If no page size is specified, return the entire JSON result.
+                var result = JsonSerializer.Deserialize<IReadOnlyList<JsonElement>>(decrypted, JsonSerializerOptions.Web)
+                             ?? new List<JsonElement>(Array.Empty<JsonElement>());
+                return new JsonReportResult(result);
             }
 
             await using var xlsxStream = await openXmlReportGenerator.GenerateFromJsonAsync(
@@ -79,24 +84,24 @@ public class GetReportJobFileQueryHandler(
     }
 
     private static async Task<JsonReportResult> BuildPagedJsonResultAsync(
-        Stream decrypted, int requestedPage, CancellationToken cancellationToken)
+        Stream decrypted, int requestedPage, int pageSize, CancellationToken cancellationToken)
     {
         var page = Math.Max(1, requestedPage);
-        var skip = (long)(page - 1) * JsonPageSize;
+        var skip = (long)(page - 1) * pageSize;
 
-        var items = new List<JsonElement>(JsonPageSize);
+        var items = new List<JsonElement>(pageSize);
         var hasMore = false;
         long index = 0;
 
         await foreach (var element in JsonSerializer.DeserializeAsyncEnumerable<JsonElement>(
             decrypted, JsonSerializerOptions.Web, cancellationToken))
         {
-            if (index >= skip && items.Count < JsonPageSize)
+            if (index >= skip && items.Count < pageSize)
             {
                 // Clone: the element is only valid for the duration of this iteration.
                 items.Add(element.Clone());
             }
-            else if (index >= skip + JsonPageSize)
+            else if (index >= skip + pageSize)
             {
                 hasMore = true;
                 break;
@@ -108,7 +113,7 @@ public class GetReportJobFileQueryHandler(
         return new JsonReportResult(new PagedReportPayload
         {
             Page = page,
-            PageSize = JsonPageSize,
+            PageSize = pageSize,
             HasMore = hasMore,
             Items = items
         });

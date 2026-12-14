@@ -32,7 +32,7 @@ public class ReportCleanupTests
             ReportJobId = Guid.NewGuid(),
             ReportKey = reportKey,
             ExternalSubject = "cleanup-test-user",
-            RequestPayload = "{\"year\":2026,\"month\":4}",
+            RequestPayload = "{\"startDate\":\"2024-04-01\",\"endDate\":\"2024-05-01\"}",
             Status = status,
             CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-60),
             UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(-ageMinutes)
