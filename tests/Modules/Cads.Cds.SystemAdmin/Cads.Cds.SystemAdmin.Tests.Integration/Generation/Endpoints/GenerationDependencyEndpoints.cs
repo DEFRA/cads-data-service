@@ -1,0 +1,273 @@
+using Cads.Cds.BuildingBlocks.Testing.Support.TestFixtures.Containers;
+using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
+using Cads.Cds.SystemAdmin.Endpoints.Generation.Requests;
+using Cads.Cds.SystemAdmin.Testing.Support.ApiClients;
+using FluentAssertions;
+using System.Globalization;
+
+namespace Cads.Cds.SystemAdmin.Tests.Integration.Generation.Endpoints;
+
+[Collection("SystemAdminIntegration"), Trait("Dependence", "testcontainers")]
+public class GenerationDependencyEndpointTests(ApiContainerFixture apiContainerFixture)
+{
+    private HttpClient _httpClient => apiContainerFixture.CreateBasicClient();
+
+    [Fact]
+    public async Task GivenValidGenerationDependencyRequest_For_cts_schema_ctLocations_ShouldSucceed()
+    {
+        var response = await GenerationTestClient.GetDependenciesAsync(_httpClient,
+            "cts",
+            "ct_locations",
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var dto = await GenerationTestClient.ReadDtoAsync<List<string>>(
+            response,
+            TestContext.Current.CancellationToken);
+
+        dto.Should().NotBeNullOrEmpty();
+    }
+
+    [Fact]
+    public async Task GivenValidGenerationDependencyRequest_For_ctsaudit_schema_ctLocations_ShouldSucceed()
+    {
+        var response = await GenerationTestClient.GetDependenciesAsync(_httpClient,
+            "cts-audit",
+            "ct_locations",
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var dto = await GenerationTestClient.ReadDtoAsync<List<string>>(
+            response,
+            TestContext.Current.CancellationToken);
+
+        dto.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GivenValidGenerationDependencyRequest_For_ctstransactions_schema_ctLocations_ShouldSucceed()
+    {
+        var response = await GenerationTestClient.GetDependenciesAsync(_httpClient,
+            "cts-transactions",
+            "ct_locations",
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var dto = await GenerationTestClient.ReadDtoAsync<List<string>>(
+            response,
+            TestContext.Current.CancellationToken);
+
+        dto.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GivenDependencyGenerationRequest_WithChildOverride_ShouldGenerateChildRowsReferencingParentKeys()
+    {
+        var request = new CreateDependencyGenerationRequest
+        {
+            Scenario = "ct_location_bulk_scenario",
+            RowCount = 2,
+            BatchId = 400,
+            DependencyOverrides = new Dictionary<string, CreateGenerationRequest>
+            {
+                ["ct_location_identifier_bulk_scenario"] = new()
+                {
+                    Scenario = "ct_location_identifier_bulk_scenario",
+                    RowCount = 3,
+                    BatchId = 401
+                }
+            }
+        };
+
+        var response = await GenerationTestClient.CreateWithDependenciesAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var dto = await GenerationTestClient.ReadDtoAsync<CreateDependencyGenerationResponseDto>(
+            response,
+            TestContext.Current.CancellationToken);
+
+        dto.Should().NotBeNull();
+
+        var results = dto.Results.ToArray();
+        results.Should().HaveCount(2);
+
+        var parent = results[0];
+        var child = results[1];
+
+        parent.FileName.Should().Contain("CT_LOCATIONS").And.Contain("BULK").And.Contain("_00400_");
+        child.FileName.Should().Contain("CT_LOCATION_IDENTIFIERS").And.Contain("BULK").And.Contain("_00401_");
+
+        var parentKeys = parent.BusinessKeys.ToArray();
+        parentKeys.Should().HaveCount(2);
+
+        child.BusinessKeys.Should().HaveCount(6);      // 2 parents x 3 child rows each
+        child.BusinessKeys.Should().OnlyHaveUniqueItems();
+        child.BusinessKeys.Should().NotIntersectWith(parentKeys);
+
+        GetDecimalColumn(parent, "LOC_ID").Should().Equal(parentKeys);
+        GetDecimalColumn(child, "LID_ID").Should().Equal(child.BusinessKeys);
+
+        // Each parent key is referenced by its own block of 3 child rows, in order
+        GetDecimalColumn(child, "LID_LOC_ID").Should().Equal(
+            parentKeys[0], parentKeys[0], parentKeys[0],
+            parentKeys[1], parentKeys[1], parentKeys[1]);
+    }
+
+    [Fact]
+    public async Task GivenDependencyGenerationRequest_WithoutChildOverride_ShouldDefaultChildRowCountAndBatchIdFromRoot()
+    {
+        var request = new CreateDependencyGenerationRequest
+        {
+            Scenario = "ct_location_bulk_scenario",
+            RowCount = 2,
+            BatchId = 402
+        };
+
+        var response = await GenerationTestClient.CreateWithDependenciesAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var dto = await GenerationTestClient.ReadDtoAsync<CreateDependencyGenerationResponseDto>(
+            response,
+            TestContext.Current.CancellationToken);
+
+        var results = dto!.Results.ToArray();
+        results.Should().HaveCount(2);
+
+        var parent = results[0];
+        var child = results[1];
+
+        child.FileName.Should().Contain("CT_LOCATION_IDENTIFIERS").And.Contain("_00402_");
+
+        var parentKeys = parent.BusinessKeys.ToArray();
+        child.BusinessKeys.Should().HaveCount(4);      // 2 parents x 2 child rows each
+
+        GetDecimalColumn(child, "LID_LOC_ID").Should().Equal(
+            parentKeys[0], parentKeys[0],
+            parentKeys[1], parentKeys[1]);
+    }
+
+    [Fact]
+    public async Task GivenDependencyGenerationRequest_WithoutRowCount_ShouldFail()
+    {
+        var request = new CreateDependencyGenerationRequest
+        {
+            Scenario = "ct_location_bulk_scenario",
+            BatchId = 400
+        };
+
+        var response = await GenerationTestClient.CreateWithDependenciesAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GivenDependencyGenerationRequest_WithUpdateKeys_ShouldFail()
+    {
+        var request = new CreateDependencyGenerationRequest
+        {
+            Scenario = "ct_location_bulk_scenario",
+            RowCount = 1,
+            BatchId = 400,
+            UpdateBusinessKeys = [1]
+        };
+
+        var response = await GenerationTestClient.CreateWithDependenciesAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GivenDependencyGenerationRequest_WithDeleteKeys_ShouldFail()
+    {
+        var request = new CreateDependencyGenerationRequest
+        {
+            Scenario = "ct_location_bulk_scenario",
+            RowCount = 1,
+            BatchId = 400,
+            DeleteBusinessKeys = [1]
+        };
+
+        var response = await GenerationTestClient.CreateWithDependenciesAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GivenDependencyGenerationRequest_WithUpdateKeysInChildOverride_ShouldFail()
+    {
+        var request = new CreateDependencyGenerationRequest
+        {
+            Scenario = "ct_location_bulk_scenario",
+            RowCount = 1,
+            BatchId = 400,
+            DependencyOverrides = new Dictionary<string, CreateGenerationRequest>
+            {
+                ["ct_location_identifier_bulk_scenario"] = new()
+                {
+                    Scenario = "ct_location_identifier_bulk_scenario",
+                    RowCount = 1,
+                    BatchId = 401,
+                    UpdateBusinessKeys = [1]
+                }
+            }
+        };
+
+        var response = await GenerationTestClient.CreateWithDependenciesAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task GivenDependencyGenerationRequest_ForScenarioWithoutDependencyGraph_ShouldFail()
+    {
+        var request = new CreateDependencyGenerationRequest
+        {
+            Scenario = "ct_location_identifier_bulk_scenario",
+            RowCount = 1,
+            BatchId = 400
+        };
+
+        var response = await GenerationTestClient.CreateWithDependenciesAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        response.IsSuccessStatusCode.Should().BeFalse();
+    }
+
+    private static decimal[] GetDecimalColumn(CreateGenerationResponseDto generation, string column)
+    {
+        var lines = generation.Content.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+
+        // The header row has a leading "C" prefix that data rows don't, so data index = header index - 1.
+        var index = Array.IndexOf(lines[1].TrimEnd('\r').Split('|'), column) - 1;
+        index.Should().BeGreaterThanOrEqualTo(0, $"column {column} should exist in the file");
+
+        return [.. lines
+        .Where(line => line.StartsWith("D|", StringComparison.Ordinal))
+        .Select(line => decimal.Parse(line.TrimEnd('\r').Split('|')[index], CultureInfo.InvariantCulture))];
+    }
+}

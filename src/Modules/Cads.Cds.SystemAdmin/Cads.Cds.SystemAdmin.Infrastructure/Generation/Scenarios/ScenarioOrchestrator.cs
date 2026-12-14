@@ -33,6 +33,14 @@ public sealed class ScenarioOrchestrator(
         return results;
     }
 
+    /// <summary>
+    /// The allocator is no longer called when the row count is zero or null. That matters for update-only or delete-only requests.
+    /// </summary>
+    /// <param name="scenarioDependencyNodeDto"></param>
+    /// <param name="parentKeys"></param>
+    /// <param name="results"></param>
+    /// <param name="ct"></param>
+    /// <returns></returns>
     private async Task GenerateNodeAsync(
         ScenarioDependencyNodeDto scenarioDependencyNodeDto,
         IReadOnlyList<decimal> parentKeys,
@@ -45,14 +53,18 @@ public sealed class ScenarioOrchestrator(
             ? scenarioDependencyNodeDto.RowCount
             : checked(parentKeys.Count * scenarioDependencyNodeDto.RowCount.GetValueOrDefault());
 
-        var keys = scenarioDependencyNodeDto.BusinessKeys;
+        var insertKeys = rowCount > 0
+            ? await keyAllocator.AllocateAsync(rowCount.Value, ct)
+            : [];
 
-        if (keys == null)
-        {
-            keys = await keyAllocator.AllocateAsync(rowCount.GetValueOrDefault(), ct);
-        }
+        // Update/delete keys apply to the root file only; children are generated for newly inserted parents.
+        var isRoot = scenarioDependencyNodeDto.ParentKeyProperty is null;
+        var updateKeys = isRoot ? (scenarioDependencyNodeDto.UpdateBusinessKeys ?? []).ToArray() : [];
+        var deleteKeys = isRoot ? (scenarioDependencyNodeDto.DeleteBusinessKeys ?? []).ToArray() : [];
 
-        var rows = keys.Select((key, index) =>
+        var rows = new List<GenerationRowContext>();
+
+        for (var index = 0; index < insertKeys.Count; index++)
         {
             var foreignKeys = new Dictionary<string, decimal>();
 
@@ -62,15 +74,17 @@ public sealed class ScenarioOrchestrator(
                 foreignKeys[parentKeyProperty] = parentKeys[parentIndex];
             }
 
-            return new GenerationRowContext(key, foreignKeys);
-        }).ToArray();
+            rows.Add(new GenerationRowContext(insertKeys[index], foreignKeys, "I"));
+        }
+
+        rows.AddRange(updateKeys.Select(key => new GenerationRowContext(key, new Dictionary<string, decimal>(), "U")));
+        rows.AddRange(deleteKeys.Select(key => new GenerationRowContext(key, new Dictionary<string, decimal>(), "D")));
 
         var request = new CreateGenerationRequestDto
         {
             Scenario = scenarioDependencyNodeDto.Scenario,
             BatchId = scenarioDependencyNodeDto.BatchId,
-            RowCount = scenarioDependencyNodeDto.RowCount,
-            BusinessKeys = keys
+            RowCount = scenarioDependencyNodeDto.RowCount
         };
 
         results.Add(
@@ -78,11 +92,7 @@ public sealed class ScenarioOrchestrator(
 
         foreach (var child in scenarioDependencyNodeDto.Children ?? [])
         {
-            await GenerateNodeAsync(
-                child,
-                parentKeys: [.. keys],
-                results,
-                ct);
+            await GenerateNodeAsync(child, parentKeys: [.. insertKeys], results, ct);
         }
     }
 

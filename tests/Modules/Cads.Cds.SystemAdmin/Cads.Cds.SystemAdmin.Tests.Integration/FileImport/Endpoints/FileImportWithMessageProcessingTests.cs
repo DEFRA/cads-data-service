@@ -13,7 +13,7 @@ using Cads.Cds.SystemAdmin.Controllers.Requests.Imports;
 using Cads.Cds.SystemAdmin.Testing.Support.ApiClients;
 using FluentAssertions;
 
-namespace Cads.Cds.SystemAdmin.Tests.Integration.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Integration.FileImport.Endpoints;
 
 [Collection("SystemAdminIntegration"), Trait("Dependence", "testcontainers")]
 public class FileImportWithMessageProcessingTests(ApiContainerFixture apiContainerFixture)
