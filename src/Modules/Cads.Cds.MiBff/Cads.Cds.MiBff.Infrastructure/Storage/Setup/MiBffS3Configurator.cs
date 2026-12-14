@@ -13,11 +13,6 @@ public class MiBffS3Configurator(MiBffStorageConfiguration config) : IConfigureS
         var factory = sp.GetRequiredService<IS3ClientFactory>();
         var amazonConfig = sp.GetRequiredService<AmazonS3Config>();
 
-        factory.AddClient<MiBffInternalStorageClient>(
-            config.CadsInternal.BucketName,
-            config.CadsInternal.HealthcheckEnabled,
-            amazonConfig);
-
         if (config.CadsMiReports.UseIamAuthentication)
         {
             factory.AddClient<CadsMiReportStorageClient>(

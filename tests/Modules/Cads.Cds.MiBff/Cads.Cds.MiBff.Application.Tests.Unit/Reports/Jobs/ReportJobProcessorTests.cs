@@ -22,7 +22,7 @@ public class ReportJobProcessorTests
     private readonly Guid _jobId = Guid.NewGuid();
     private readonly GetGbCattleDeathsQuery _query = new(GetGbCattleDeathsQuery.ExpectedKey, new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1));
 
-    private string ExpectedKey => $"mibff-reports/gbcattledeaths/{_jobId}";
+    private string ExpectedKey => $"reports/{GetGbCattleDeathsQuery.ExpectedKey}/{_jobId}/{GetGbCattleDeathsQuery.ExpectedKey}.json";
 
     public ReportJobProcessorTests()
     {
@@ -89,14 +89,14 @@ public class ReportJobProcessorTests
         SeedJob();
         byte[]? stored = null;
         _fileStoreMock
-            .Setup(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
-            .Callback((string _, Stream content, CancellationToken _) => stored = ((MemoryStream)content).ToArray())
+            .Setup(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Callback((string _, Stream content, string _, CancellationToken _) => stored = ((MemoryStream)content).ToArray())
             .Returns(Task.CompletedTask);
         SetupQueryResult(NewFile([9, 8, 7]));
 
         await CreateSut().ProcessAsync(_jobId, TestContext.Current.CancellationToken);
 
-        _fileStoreMock.Verify(s => s.SaveAsync(ExpectedKey, It.IsAny<Stream>(), It.IsAny<CancellationToken>()), Times.Once);
+        _fileStoreMock.Verify(s => s.SaveAsync(ExpectedKey, It.IsAny<Stream>(), "application/json", It.IsAny<CancellationToken>()), Times.Once);
         stored.Should().Equal(9, 8, 7);
     }
 
@@ -141,7 +141,7 @@ public class ReportJobProcessorTests
 
         _queryBuilderMock.Verify(b => b.Build(It.IsAny<MiReportJob>()), Times.Never);
         _mediatorMock.Verify(m => m.Send(It.IsAny<object>(), It.IsAny<CancellationToken>()), Times.Never);
-        _fileStoreMock.Verify(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<CancellationToken>()), Times.Never);
+        _fileStoreMock.Verify(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         VerifyNoStatusUpdates();
     }
 
@@ -183,7 +183,7 @@ public class ReportJobProcessorTests
         await act.Should().ThrowAsync<NonRetryableException>().WithMessage("*expected FileReportResult*");
         VerifyStatus(ReportJobStatus.Failed, Times.Once());
         VerifyStatus(ReportJobStatus.Complete, Times.Never());
-        _fileStoreMock.Verify(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<CancellationToken>()), Times.Never);
+        _fileStoreMock.Verify(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]
@@ -210,7 +210,7 @@ public class ReportJobProcessorTests
         SeedJob();
         SetupQueryResult(NewFile());
         _fileStoreMock
-            .Setup(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<CancellationToken>()))
+            .Setup(s => s.SaveAsync(It.IsAny<string>(), It.IsAny<Stream>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(new RetryableException("s3 unavailable"));
 
         var act = () => CreateSut().ProcessAsync(_jobId, TestContext.Current.CancellationToken);

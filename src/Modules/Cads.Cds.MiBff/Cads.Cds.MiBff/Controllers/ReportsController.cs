@@ -101,7 +101,6 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
 
     [Authorize(Policy = "ReportAccess")]
     [HttpGet("{reportKey}/job/{jobId:guid}")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(OkObjectResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -110,26 +109,16 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
         [FromRoute] string reportKey,
         [FromRoute] Guid jobId,
         [FromQuery] string? fileType,
-        [FromQuery] int? page,
-        [FromQuery] int? pageSize,
         CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<ReportFileType>(fileType ?? nameof(ReportFileType.Xlsx), ignoreCase: true, out var parsedFileType))
             return BadRequest("Invalid fileType. Expected 'json' or 'xlsx'.");
 
-        if (page is < 1)
-            return BadRequest("page must be 1 or greater.");
-
-        if (pageSize is < 0)
-            return BadRequest("page size must be 1 or greater.");
-
         var query = new GetReportJobFileQuery
         {
             ReportKey = reportKey,
             JobId = jobId,
-            FileType = parsedFileType,
-            Page = page ?? 1,
-            PageSize = pageSize ?? 0
+            FileType = parsedFileType
         };
 
         var result = await _mediator.Send(query, cancellationToken);

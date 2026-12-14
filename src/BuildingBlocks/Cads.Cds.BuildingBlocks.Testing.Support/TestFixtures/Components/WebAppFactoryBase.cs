@@ -174,7 +174,6 @@ public abstract class WebAppFactoryBase<TStart>(
         Environment.SetEnvironmentVariable("Postgres__ReadOnlyConnection", "Host=cads-postgres;Port=5432;Database=cads_data_service;Username=postgres;Password=postgres;");
 
         Environment.SetEnvironmentVariable("Modules__Ingester__Storage__CadsIngester__BucketName", TestS3Constants.TestCadsInternalBucketName);
-        Environment.SetEnvironmentVariable("Modules__MiBff__Storage__CadsInternal__BucketName", TestS3Constants.TestCadsInternalBucketName);
         Environment.SetEnvironmentVariable("Modules__MiBff__Storage__CadsMiReports__BucketName", TestS3Constants.TestCadsMiReportsBucketName);
         Environment.SetEnvironmentVariable("Modules__MiBff__Storage__CadsMiReports__HealthcheckEnabled", "false");
         Environment.SetEnvironmentVariable("Modules__MiBff__Storage__CadsMiReports__AccessKeySecretName", "MIREPORT_S3_ACCESS_KEY");
@@ -273,10 +272,6 @@ public abstract class WebAppFactoryBase<TStart>(
             factory.RegisterMockClient<IngesterClient>(
                 TestS3Constants.TestCadsInternalBucketName,
                 healthCheckEnabled: true,
-                AmazonS3Mock.Object);
-            factory.RegisterMockClient<MiBffInternalStorageClient>(
-                TestS3Constants.TestCadsInternalBucketName,
-                healthCheckEnabled: false,
                 AmazonS3Mock.Object);
             factory.RegisterMockClient<CadsMiReportStorageClient>(
                 TestS3Constants.TestCadsMiReportsBucketName,

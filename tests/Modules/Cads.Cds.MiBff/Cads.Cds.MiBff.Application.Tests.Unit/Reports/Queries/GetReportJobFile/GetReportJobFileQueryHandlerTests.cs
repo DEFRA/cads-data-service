@@ -1,7 +1,6 @@
 using Cads.Cds.BuildingBlocks.Core.Exceptions;
 using Cads.Cds.BuildingBlocks.Core.OpenXml;
 using Cads.Cds.MiBff.Application.Queries.Reports;
-using Cads.Cds.MiBff.Application.Reports.Jobs;
 using Cads.Cds.MiBff.Application.Reports.Queries.GetReportJobFile;
 using Cads.Cds.MiBff.Application.Reports.Routing.Abstractions;
 using Cads.Cds.MiBff.Application.Reports.Storage;
@@ -12,14 +11,12 @@ using Cads.Cds.MiBff.Core.DTOs.Reports;
 using FluentAssertions;
 using Moq;
 using System.Text;
-using System.Text.Json;
 
 namespace Cads.Cds.MiBff.Application.Tests.Unit.Reports.Queries.GetReportJobFile;
 
 public class GetReportJobFileQueryHandlerTests
 {
     private readonly Mock<IMiReportJobRepository> _repositoryMock = new();
-    private readonly Mock<IReportJobQueryBuilder> _queryBuilderMock = new();
     private readonly Mock<IReportFileStore> _fileStoreMock = new();
     private readonly Mock<IReportKeyModelRegistry> _modelRegistryMock = new();
     private readonly Mock<IOpenXmlReportGenerator> _generatorMock = new();
@@ -28,11 +25,9 @@ public class GetReportJobFileQueryHandlerTests
 
     private readonly Guid _jobId = Guid.NewGuid();
     private const string ReportKey = GetGbCattleDeathsQuery.ExpectedKey;
-    private static readonly GetGbCattleDeathsQuery Query = new(ReportKey, new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1));
 
     public GetReportJobFileQueryHandlerTests()
     {
-        _queryBuilderMock.Setup(b => b.Build(It.IsAny<MiReportJob>())).Returns(Query);
         _repositoryMock
             .Setup(r => r.GetByReportJobIdForUpdateAsync(_jobId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new MiReportJob { Status = ReportJobStatus.Complete });
@@ -44,7 +39,6 @@ public class GetReportJobFileQueryHandlerTests
 
     private GetReportJobFileQueryHandler CreateSut() => new(
         _repositoryMock.Object,
-        _queryBuilderMock.Object,
         _fileStoreMock.Object,
         _modelRegistryMock.Object,
         _generatorMock.Object,
@@ -77,12 +71,6 @@ public class GetReportJobFileQueryHandlerTests
         _modelRegistryMock
             .Setup(r => r.TryGetModelType(ReportKey, out modelType))
             .Returns(true);
-
-    private static byte[] BuildJsonArrayBytes(int count) =>
-        Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(
-                Enumerable.Range(1, count).Select(i => new { deathYear = i }),
-                JsonSerializerOptions.Web));
 
     [Fact]
     public async Task Handle_WithUnknownJob_ThrowsNotFound()
@@ -139,174 +127,38 @@ public class GetReportJobFileQueryHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WithJsonFileTypeAndNoPageSize_ReturnsAllRows()
+    public async Task Handle_WithJsonFileType_ReturnsPresignedUrlForStoredJsonWithoutDownloading()
     {
         SeedJob();
-        SeedModelType(typeof(MiDeathSummary));
-        SeedStoredBytes(BuildJsonArrayBytes(501));
+        var expectedKey = ReportStorageKeys.Json(ReportKey, _jobId);
+        var expectedLink = new ReportDownloadLink("https://reports.example.test/signed.json", DateTimeOffset.UtcNow.AddMinutes(15));
+        _fileStoreMock.Setup(s => s.GetDownloadLink(expectedKey)).Returns(expectedLink);
 
         var result = await CreateSut().Handle(
             new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json },
             TestContext.Current.CancellationToken);
 
-        var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
-            .Should().BeAssignableTo<IReadOnlyList<JsonElement>>().Subject;
-
-        payload.Should().HaveCount(501);
-        payload[0].GetProperty("deathYear").GetInt32().Should().Be(1);
-        payload[^1].GetProperty("deathYear").GetInt32().Should().Be(501);
-    }
-
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(0, 2)]
-    public async Task Handle_WithZeroPageSize_ReturnsAllRowsRegardlessOfPage(int pageSize, int page)
-    {
-        SeedJob();
-        SeedModelType(typeof(MiDeathSummary));
-        SeedStoredBytes(BuildJsonArrayBytes(3));
-
-        var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, PageSize = pageSize, Page = page },
-            TestContext.Current.CancellationToken);
-
-        var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
-            .Should().BeAssignableTo<IReadOnlyList<JsonElement>>().Subject;
-
-        payload.Select(item => item.GetProperty("deathYear").GetInt32()).Should().Equal(1, 2, 3);
+        var redirect = result.Should().BeOfType<RedirectReportResult>().Subject;
+        redirect.Url.Should().Be(expectedLink.Url);
+        redirect.ExpiresAt.Should().Be(expectedLink.ExpiresAt);
+        _fileStoreMock.Verify(s => s.GetDownloadLink(expectedKey), Times.Once);
+        _fileStoreMock.Verify(s => s.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _reportPublisherMock.VerifyNoOtherCalls();
     }
 
     [Fact]
-    public async Task Handle_WithEmptyJsonArrayAndNoPageSize_ReturnsEmptyArray()
-    {
-        SeedJob();
-        SeedModelType(typeof(MiDeathSummary));
-        SeedStoredBytes(BuildJsonArrayBytes(0));
-
-        var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json },
-            TestContext.Current.CancellationToken);
-
-        result.Should().BeOfType<JsonReportResult>().Subject.Payload
-            .Should().BeAssignableTo<IReadOnlyList<JsonElement>>().Which.Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData(1)]
-    [InlineData(3)]
-    [InlineData(500)]
-    public async Task Handle_WithPageSize_ReturnsFirstPageWithHasMoreTrue_WhenMoreThanPageSizeRows(int pageSize)
-    {
-        SeedJob();
-        SeedModelType(typeof(MiDeathSummary));
-        SeedStoredBytes(BuildJsonArrayBytes(pageSize + 1));
-
-        var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, PageSize = pageSize },
-            TestContext.Current.CancellationToken);
-
-        var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
-            .Should().BeOfType<PagedReportPayload>().Subject;
-
-        payload.Page.Should().Be(1);
-        payload.PageSize.Should().Be(pageSize);
-        payload.HasMore.Should().BeTrue();
-        payload.Items.Should().HaveCount(pageSize);
-        payload.Items[0].GetProperty("deathYear").GetInt32().Should().Be(1);
-        payload.Items[^1].GetProperty("deathYear").GetInt32().Should().Be(pageSize);
-    }
-
-    [Fact]
-    public async Task Handle_WithJsonFileTypeExactlyPageSizeRows_ReturnsHasMoreFalse()
-    {
-        SeedJob();
-        SeedModelType(typeof(MiDeathSummary));
-        const int pageSize = 3;
-        SeedStoredBytes(BuildJsonArrayBytes(pageSize));
-
-        var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, PageSize = pageSize },
-            TestContext.Current.CancellationToken);
-
-        var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
-            .Should().BeOfType<PagedReportPayload>().Subject;
-
-        payload.HasMore.Should().BeFalse();
-        payload.PageSize.Should().Be(pageSize);
-        payload.Items.Should().HaveCount(pageSize);
-    }
-
-    [Fact]
-    public async Task Handle_WithJsonFileTypeSecondPage_ReturnsNextSliceInStoredOrder()
-    {
-        SeedJob();
-        SeedModelType(typeof(MiDeathSummary));
-        const int pageSize = 3;
-        SeedStoredBytes(BuildJsonArrayBytes(pageSize + 2));
-
-        var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, Page = 2, PageSize = pageSize },
-            TestContext.Current.CancellationToken);
-
-        var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
-            .Should().BeOfType<PagedReportPayload>().Subject;
-
-        payload.Page.Should().Be(2);
-        payload.PageSize.Should().Be(pageSize);
-        payload.HasMore.Should().BeFalse();
-        payload.Items.Should().HaveCount(2);
-        payload.Items[0].GetProperty("deathYear").GetInt32().Should().Be(pageSize + 1);
-        payload.Items[^1].GetProperty("deathYear").GetInt32().Should().Be(pageSize + 2);
-    }
-
-    [Fact]
-    public async Task Handle_WithJsonFileTypePageBeyondAvailableRows_ReturnsEmptyItems()
-    {
-        SeedJob();
-        SeedModelType(typeof(MiDeathSummary));
-        SeedStoredBytes(BuildJsonArrayBytes(5));
-
-        var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, Page = 3, PageSize = 3 },
-            TestContext.Current.CancellationToken);
-
-        var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
-            .Should().BeOfType<PagedReportPayload>().Subject;
-
-        payload.Items.Should().BeEmpty();
-        payload.HasMore.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Handle_WithJsonFileTypeAndPageLessThanOne_TreatsAsFirstPage()
-    {
-        SeedJob();
-        SeedModelType(typeof(MiDeathSummary));
-        SeedStoredBytes(BuildJsonArrayBytes(3));
-
-        var result = await CreateSut().Handle(
-            new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json, Page = 0, PageSize = 3 },
-            TestContext.Current.CancellationToken);
-
-        var payload = result.Should().BeOfType<JsonReportResult>().Subject.Payload
-            .Should().BeOfType<PagedReportPayload>().Subject;
-
-        payload.Page.Should().Be(1);
-        payload.Items.Should().HaveCount(3);
-    }
-
-    [Fact]
-    public async Task Handle_WithJsonFileTypeAndNoModelTypeRegistered_ThrowsNonRetryable()
+    public async Task Handle_WithJsonFileTypeAndNoModelTypeRegistered_StillReturnsPresignedUrl()
     {
         SeedJob();
         SeedNoModelType();
-        SeedStoredBytes([1, 2, 3]);
+        _fileStoreMock.Setup(s => s.GetDownloadLink(It.IsAny<string>()))
+            .Returns(new ReportDownloadLink("https://reports.example.test/signed.json", DateTimeOffset.UtcNow.AddMinutes(15)));
 
-        var act = () => CreateSut().Handle(
+        var result = await CreateSut().Handle(
             new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json },
             TestContext.Current.CancellationToken);
 
-        await act.Should().ThrowAsync<NonRetryableException>();
+        result.Should().BeOfType<RedirectReportResult>();
     }
 
     [Fact]
@@ -315,6 +167,7 @@ public class GetReportJobFileQueryHandlerTests
         SeedJob();
         SeedModelType(typeof(MiDeathSummary));
         SeedStoredBytes(Encoding.UTF8.GetBytes("""[{"deathYear":2024}]"""));
+        var expectedKey = ReportStorageKeys.Json(ReportKey, _jobId);
 
         var xlsxBytes = new MemoryStream([4, 5, 6]);
         _generatorMock
@@ -336,6 +189,7 @@ public class GetReportJobFileQueryHandlerTests
         _generatorMock.Verify(g => g.Generate(It.Is<List<MiDeathSummary>>(d => d.Count == 1 && d[0].DeathYear == 2024)), Times.Once);
         _reportPublisherMock.Verify(
             p => p.PublishXlsxAsync(ReportKey, _jobId, xlsxBytes, It.IsAny<CancellationToken>()), Times.Once);
+        _fileStoreMock.Verify(s => s.GetAsync(expectedKey, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]
