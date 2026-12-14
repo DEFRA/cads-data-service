@@ -120,7 +120,7 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
         if (page is < 1)
             return BadRequest("page must be 1 or greater.");
 
-        if (pageSize is < 1)
+        if (pageSize is < 0)
             return BadRequest("page size must be 1 or greater.");
 
         var query = new GetReportJobFileQuery
