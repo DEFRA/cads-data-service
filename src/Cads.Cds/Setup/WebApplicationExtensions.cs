@@ -37,6 +37,7 @@ public static class WebApplicationExtensions
         }
 
         app.UseHeaderPropagation();
+        app.UseResponseCompression();
         app.UseRouting();
 
         app.UseMiddleware<ExceptionHandlingMiddleware>();

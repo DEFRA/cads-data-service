@@ -24,7 +24,9 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using System.IdentityModel.Tokens.Jwt;
+using System.IO.Compression;
 using System.Security.Claims;
+using Microsoft.AspNetCore.ResponseCompression;
 
 namespace Cads.Cds.Setup;
 
@@ -99,6 +101,21 @@ public static class ServiceCollectionExtensions
         services.ConfigureMediatR();
 
         services.AddModules(configuration);
+
+        services.ConfigureCompression();
+    }
+
+    private static void ConfigureCompression(this IServiceCollection services)
+    {
+        services.AddResponseCompression(options =>
+        {
+            options.EnableForHttps = true;
+            options.Providers.Add<BrotliCompressionProvider>();
+            options.Providers.Add<GzipCompressionProvider>();
+            options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(["application/json"]);
+        });
+        services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+        services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
     }
 
     private static void ConfigureMediatR(this IServiceCollection services)
