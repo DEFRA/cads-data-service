@@ -1,3 +1,4 @@
+using Amazon;
 using Amazon.S3;
 using Amazon.S3.Model;
 using Cads.Cds.BuildingBlocks.Core.Exceptions;
@@ -209,5 +210,22 @@ public class CadsMiReportPublisherTests
 
         _presignRequest.Should().NotBeNull();
         _presignRequest!.Protocol.Should().Be(Protocol.HTTP);
+    }
+
+    [Fact]
+    public async Task PublishXlsxAsync_WhenPublicServiceUrlSet_PresignsAgainstPublicUrl()
+    {
+        var presignMock = new Mock<IAmazonS3>();
+        presignMock.SetupGet(s => s.Config).Returns(new AmazonS3Config { ServiceURL = "http://localhost:4566" });
+        presignMock.Setup(s => s.GetPreSignedURL(It.IsAny<GetPreSignedUrlRequest>()))
+            .Returns("http://localhost:4566/signed");
+        _factory.RegisterMockClient<CadsMiReportPresignStorageClient>(BucketName, false, presignMock.Object);
+        SeedHeadFound();
+
+        var link = await CreateSut().PublishXlsxAsync(
+            ReportKey, JobId, new MemoryStream([1, 2, 3]), TestContext.Current.CancellationToken);
+
+        link.Url.Should().Be("http://localhost:4566/signed");
+        _s3Mock.Verify(s => s.GetPreSignedURL(It.IsAny<GetPreSignedUrlRequest>()), Times.Never);
     }
 }
