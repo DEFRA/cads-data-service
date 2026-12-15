@@ -15,6 +15,7 @@ services:
       Modules__MiBff__Storage__CadsMiReports__HealthcheckEnabled: "true"
       Modules__MiBff__Storage__CadsMiReports__AccessKeySecretName: MIREPORT_S3_ACCESS_KEY
       Modules__MiBff__Storage__CadsMiReports__SecretKeySecretName: MIREPORT_S3_ACCESS_SECRET
+      Modules__MiBff__Storage__CadsMiReports__PublicServiceUrl: http://localhost:4566
       Modules__MiBff__Queues__CadsMiReports__QueueUrl: http://cads-localstack:4566/000000000000/cads-mi-reports-queue.fifo
       Modules__MiBff__Queues__CadsMiReports__DlqQueueUrl: http://cads-localstack:4566/000000000000/cads-mi-reports-queue-deadletter.fifo
       Modules__StorageBridge__Queues__CadsCds__QueueUrl: http://cads-localstack:4566/000000000000/cads-cds-queue.fifo

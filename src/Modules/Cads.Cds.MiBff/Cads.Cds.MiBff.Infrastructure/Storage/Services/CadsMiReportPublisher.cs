@@ -28,7 +28,11 @@ public class CadsMiReportPublisher(IS3ClientFactory s3ClientFactory, MiBffStorag
             await UploadAsync(client.Client, client.BucketName, key, reportKey, xlsxContent, cancellationToken);
         }
 
-        return Presign(client.Client, client.BucketName, key);
+        var presignClient = s3ClientFactory.HasStorageClient(nameof(CadsMiReportPresignStorageClient))
+            ? s3ClientFactory.GetClient<CadsMiReportPresignStorageClient>()
+            : client.Client;
+
+        return Presign(presignClient, client.BucketName, key);
     }
 
     private static string BuildKey(string reportKey, Guid jobId) => $"reports/{reportKey}/{jobId}/{reportKey}.xlsx";
