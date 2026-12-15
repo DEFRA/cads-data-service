@@ -48,7 +48,6 @@ public static class ScenarioFactory
                                 Scenario: "ct_location_party_rel_bulk_scenario",
                                 BatchId: dependencyOverride?.BatchId ?? request.BatchId,
                                 RowCount: dependencyOverride?.RowCount ?? request.RowCount,
-                                BusinessKeys: dependencyOverride?.BusinessKeys,
                                 ParentKeyProperty: "LprLocId",
                                 Children: []
                             )

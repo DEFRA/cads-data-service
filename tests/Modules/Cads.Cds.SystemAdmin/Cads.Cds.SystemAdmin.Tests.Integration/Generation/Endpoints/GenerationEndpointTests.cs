@@ -68,6 +68,9 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 
         scenarios[2].Name.Should().Be("ct_location_identifier_bulk_scenario");
         scenarios[2].TableName.Should().Be("ct_location_identifiers");
+
+        scenarios[3].Name.Should().Be("ct_location_party_rel_bulk_scenario");
+        scenarios[3].TableName.Should().Be("ct_location_party_rels");
     }
 
     // # BULK
@@ -448,34 +451,5 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 
         var dataColumns = dataRow.Split('|');
         dataColumns.Should().HaveCount(expectedColumns.Length);
-    }
-
-    [Fact]
-    public async Task GivenValidGetScenariosRequest_WhenCreateRequested_ShouldSucceed()
-    {
-        var response = await GenerationTestClient.GetScenarios(
-            _httpClient,
-            TestContext.Current.CancellationToken);
-
-        response.IsSuccessStatusCode.Should().BeTrue();
-
-        var dto = await GenerationTestClient.ReadDtoAsync<GetScenariosResponseDto>(
-            response,
-            TestContext.Current.CancellationToken);
-
-        dto.Should().NotBeNull();
-        dto.Scenarios.Should().NotBeEmpty();
-        dto.Scenarios.Should().HaveCount(4);
-
-        var scenarios = dto.Scenarios.ToArray();
-
-        scenarios[0].Name.Should().Be("ct_location_bulk_scenario");
-        scenarios[0].TableName.Should().Be("ct_locations");
-        scenarios[1].Name.Should().Be("ct_location_update_scenario");
-        scenarios[1].TableName.Should().Be("ct_locations");
-        scenarios[2].Name.Should().Be("ct_location_identifier_bulk_scenario");
-        scenarios[2].TableName.Should().Be("ct_location_identifiers");
-        scenarios[3].Name.Should().Be("ct_location_party_rel_bulk_scenario");
-        scenarios[3].TableName.Should().Be("ct_location_party_rels");
     }
 }

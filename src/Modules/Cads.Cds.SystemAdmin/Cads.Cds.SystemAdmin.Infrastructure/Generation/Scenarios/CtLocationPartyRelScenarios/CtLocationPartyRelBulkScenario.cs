@@ -17,7 +17,7 @@ public class CtLocationPartyRelBulkScenario(
     IFileNameGenerator fileNameGenerator,
     IFileAssembler fileAssembler,
     IBusinessKeysAllocator businessKeysAllocator)
-    : GenerationScenario<CtLocationPartyRel>("ct_location_party_rel_bulk_scenario", ImportActionType.Bulk, dbContext, fileNameGenerator, fileAssembler, businessKeysAllocator)
+    : GenerationScenario<CtLocationPartyRel>("ct_location_party_rel_bulk_scenario", ImportActionType.Bulk, dbContext, fileNameGenerator, fileAssembler)
 {
     protected override RuleBuilder<CtLocationPartyRel>? OverrideRulesBuilder { get; init; } =
         new RuleBuilder<CtLocationPartyRel>([])
