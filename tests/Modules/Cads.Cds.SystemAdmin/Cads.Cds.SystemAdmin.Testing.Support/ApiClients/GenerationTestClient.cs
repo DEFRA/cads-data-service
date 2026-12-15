@@ -18,6 +18,15 @@ public static class GenerationTestClient
         return await client.PostAsJsonAsync(endpoint, request, cancellationToken);
     }
 
+    public static async Task<HttpResponseMessage> CreateWithDependenciesAsync(
+        HttpClient client,
+        CreateDependencyGenerationRequest? request,
+        CancellationToken cancellationToken)
+    {
+        var endpoint = TestEndpointConstants.GenerationCreateWithDependenciesEndpoint;
+        return await client.PostAsJsonAsync(endpoint, request, cancellationToken);
+    }
+
     public static async Task<HttpResponseMessage> GetScenarios(
         HttpClient client,
         CancellationToken cancellationToken)

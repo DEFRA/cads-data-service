@@ -54,6 +54,9 @@ public class TestEndpointConstants
     // Generation - Create
     public const string GenerationCreateEndpoint = SystemAdminGenerationRoot;
 
+    // Generation - Create with dependencies
+    public const string GenerationCreateWithDependenciesEndpoint = SystemAdminGenerationRoot + "/dependencies";
+
     // Generation - Scenarios
     public const string GenerationGetScenariosEndpoint = SystemAdminGenerationRoot + "/scenarios";
 

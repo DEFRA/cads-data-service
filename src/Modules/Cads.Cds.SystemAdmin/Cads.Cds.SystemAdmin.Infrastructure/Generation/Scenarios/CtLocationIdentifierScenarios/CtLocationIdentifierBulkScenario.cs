@@ -15,9 +15,8 @@ namespace Cads.Cds.SystemAdmin.Infrastructure.Generation.Scenarios.CtLocationIde
 public class CtLocationIdentifierBulkScenario(
     CtsTransactionsGQDbContext dbContext,
     IFileNameGenerator fileNameGenerator,
-    IFileAssembler fileAssembler,
-    IBusinessKeysAllocator businessKeysAllocator)
-    : GenerationScenario<CtLocationIdentifier>("ct_location_identifier_bulk_scenario", ImportActionType.Bulk, dbContext, fileNameGenerator, fileAssembler, businessKeysAllocator)
+    IFileAssembler fileAssembler)
+    : GenerationScenario<CtLocationIdentifier>("ct_location_identifier_bulk_scenario", ImportActionType.Bulk, dbContext, fileNameGenerator, fileAssembler)
 {
     protected override RuleBuilder<CtLocationIdentifier>? OverrideRulesBuilder { get; init; } =
         new RuleBuilder<CtLocationIdentifier>([])

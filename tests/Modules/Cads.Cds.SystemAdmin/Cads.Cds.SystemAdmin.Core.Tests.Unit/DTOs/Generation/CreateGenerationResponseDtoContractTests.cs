@@ -8,7 +8,7 @@ namespace Cads.Cds.SystemAdmin.Core.Tests.Unit.DTOs.Generation;
 // If this fails, the e2e clients break: change both sides together (LANI-1293).
 public class CreateGenerationResponseDtoContractTests
 {
-    private static readonly string[] s_expectedPropertyNames = ["fileName", "groupKey", "content", "businessKeys"];
+    private static readonly string[] s_expectedPropertyNames = ["fileName", "groupKey", "content", "businessKeys", "insertedBusinessKeys"];
 
     private static readonly CreateGenerationResponseDto s_dto = new()
     {

@@ -4,9 +4,10 @@ public sealed record ScenarioDependencyNodeDto(
     string Scenario,
     int? RowCount,
     int BatchId,
-    IEnumerable<decimal>? BusinessKeys = null,
     string? ParentKeyProperty = null,
-    IReadOnlyList<ScenarioDependencyNodeDto>? Children = null);
+    IReadOnlyList<ScenarioDependencyNodeDto>? Children = null,
+    IEnumerable<decimal>? UpdateBusinessKeys = null,
+    IEnumerable<decimal>? DeleteBusinessKeys = null);
 
 public sealed record ScenarioDependencyDto(
     ScenarioDependencyNodeDto Root);

@@ -13,7 +13,8 @@ public static class ScenarioFactory
                 Scenario: request.Scenario,
                 BatchId: request.BatchId,
                 RowCount: request.RowCount,
-                BusinessKeys: request.BusinessKeys
+                UpdateBusinessKeys: request.UpdateBusinessKeys,
+                DeleteBusinessKeys: request.DeleteBusinessKeys
             ));
     }
 
@@ -34,14 +35,12 @@ public static class ScenarioFactory
                         Scenario: request.Scenario,
                         BatchId: request.BatchId,
                         RowCount: request.RowCount,
-                        BusinessKeys: request.BusinessKeys,
                         Children:
                         [
                             new ScenarioDependencyNodeDto(
                                 Scenario: "ct_location_identifier_bulk_scenario",
                                 BatchId: dependencyOverride?.BatchId ?? request.BatchId,
                                 RowCount: dependencyOverride?.RowCount ?? request.RowCount,
-                                BusinessKeys: dependencyOverride?.BusinessKeys,
                                 ParentKeyProperty: "LidLocId",
                                 Children: []
                             ),
