@@ -32,6 +32,13 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         "LOC_VERSION", "LOC_AUD_ID", "LOC_AUD_TYPE", "LOC_AUD_DATETIME"
     ];
 
+    private static readonly string[] LocationPartyRelBulkColumnHeaders =
+    [
+        "RECORD_TYPE", "RECORD_COUNT", "LPR_ID", "LPR_LOC_ID", "LPR_LPT_ID", "LPR_PAR_ID",
+        "LPR_EFFECTIVE_FROM_DATE", "LPR_EFFECTIVE_TO_DATE", "LPR_CESSATION_REASON", "LPR_COMMENTS",
+        "LPR_CURRENT_USER", "LPR_CURRENT_MODIFIED_DATE", "LPR_CURRENT_STATUS", "LPR_CURRENT_PID", "LPR_VERSION"
+    ];
+
     [Fact]
     public async Task GivenValidBatchGenerationRequest_WhenCreateRequested_ShouldSucceed()
     {
@@ -110,6 +117,42 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         businessKeys.Should().OnlyHaveUniqueItems();
         businessKeys.Should().BeInAscendingOrder();
         AssertGeneratedBusinessKeysMatchRows(generation, "LID_ID");
+    }
+
+    [Fact]
+    public async Task GivenValidLocationPartyRelBulkGenerationRequest_WhenGenerated_ShouldReturnDataAndAllocatedBusinessKeys()
+    {
+        var request = new CreateGenerationRequest
+        {
+            Scenario = "ct_location_party_rel_bulk_scenario",
+            RowCount = 3,
+            BatchId = 321
+        };
+
+        var response = await GenerationTestClient.CreateAsync(
+            _httpClient,
+            request,
+            TestContext.Current.CancellationToken);
+
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        response.IsSuccessStatusCode.Should().BeTrue(responseBody);
+
+        var generation = await GenerationTestClient.ReadDtoAsync(
+            response,
+            TestContext.Current.CancellationToken);
+
+        generation.Should().NotBeNull();
+        generation.FileName.Should().Contain("CT_LOCATION_PARTY_RELS");
+        generation.GroupKey.Should().Contain("CT_LOCATION_PARTY_RELS");
+        generation.BusinessKeys.Should().HaveCount(3);
+        generation.BusinessKeys.Should().OnlyHaveUniqueItems();
+        generation.BusinessKeys.Should().BeInAscendingOrder();
+
+        var content = generation.Content.Split("\n", StringSplitOptions.RemoveEmptyEntries);
+        content.Should().HaveCount(6);
+        AssertColumnHeaders(content[1], content[2], LocationPartyRelBulkColumnHeaders);
+        content.Count(line => line.StartsWith("D|", StringComparison.Ordinal)).Should().Be(3);
+        AssertGeneratedBusinessKeysMatchRows(generation, "LPR_ID");
     }
 
     [Fact]
@@ -384,7 +427,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 
         dto.Should().NotBeNull();
         dto.Scenarios.Should().NotBeEmpty();
-        dto.Scenarios.Should().HaveCount(3);
+        dto.Scenarios.Should().HaveCount(4);
 
         var scenarios = dto.Scenarios.ToArray();
 
@@ -394,5 +437,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
         scenarios[1].TableName.Should().Be("ct_locations");
         scenarios[2].Name.Should().Be("ct_location_identifier_bulk_scenario");
         scenarios[2].TableName.Should().Be("ct_location_identifiers");
+        scenarios[3].Name.Should().Be("ct_location_party_rel_bulk_scenario");
+        scenarios[3].TableName.Should().Be("ct_location_party_rels");
     }
 }
