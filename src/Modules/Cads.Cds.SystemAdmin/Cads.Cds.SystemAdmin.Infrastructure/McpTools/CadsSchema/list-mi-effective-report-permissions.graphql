@@ -1,0 +1,18 @@
+query ListMiEffectiveReportPermissions($first: Int = 20, $after: String) {
+  miEffectiveReportPermissions(first: $first, after: $after) {
+    nodes {
+      reportId
+      reportKey
+      title
+      description
+      isActive
+      displayName
+      externalSubject
+      granted
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

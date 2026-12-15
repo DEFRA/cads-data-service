@@ -1,5 +1,6 @@
 using Cads.Cds.SystemAdmin.Infrastructure.Data.Setup;
 using Cads.Cds.SystemAdmin.Infrastructure.DbAdmin.Setup;
+using Cads.Cds.SystemAdmin.Infrastructure.Generation;
 using Cads.Cds.SystemAdmin.Infrastructure.Generation.Setup;
 using Cads.Cds.SystemAdmin.Infrastructure.Messaging.Setup;
 using Cads.Cds.SystemAdmin.Infrastructure.Persistance.Setup;
@@ -21,6 +22,9 @@ public static class ServiceCollectionExtensions
         services.AddSystemAdminDbAdminLayer();
         services.AddSystemAdminSqsAdminLayer(config);
         services.AddSystemAdminPromotion(config);
+
+        if (config.GetValue("Modules:SystemAdmin:LocalDevelopmentSeedData:Enabled", false))
+            services.AddHostedService<LocalDevelopmentSeedDataStartupService>();
 
         return services;
     }

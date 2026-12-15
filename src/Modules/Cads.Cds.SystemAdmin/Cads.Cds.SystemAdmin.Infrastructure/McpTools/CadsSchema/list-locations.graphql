@@ -1,0 +1,18 @@
+query ListLocations($first: Int = 20, $after: String) {
+  locations(first: $first, after: $after) {
+    nodes {
+      identifier
+      uprn
+      singleLineAddress
+      postcode
+      osMapReference
+      easting
+      northing
+      countryCode
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

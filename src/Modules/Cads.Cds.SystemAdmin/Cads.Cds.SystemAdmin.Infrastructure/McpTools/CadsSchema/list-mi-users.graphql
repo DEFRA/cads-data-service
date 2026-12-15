@@ -1,0 +1,17 @@
+query ListMiUsers($first: Int = 20, $after: String) {
+  miUsers(first: $first, after: $after) {
+    nodes {
+      userId
+      externalSubject
+      displayName
+      email
+      isActive
+      createdAt
+      externalSubjectNormalized
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

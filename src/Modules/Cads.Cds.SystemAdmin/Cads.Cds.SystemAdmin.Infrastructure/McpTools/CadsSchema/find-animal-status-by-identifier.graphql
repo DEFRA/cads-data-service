@@ -1,0 +1,18 @@
+query FindAnimalStatusByIdentifier($identifier: String!, $first: Int = 20, $after: String) {
+  animalStatuses(
+    first: $first
+    after: $after
+    where: { animalIdentifier: { eq: $identifier } }
+  ) {
+    nodes {
+      animalIdentifier
+      animalState
+      startDate
+      endDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

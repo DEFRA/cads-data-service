@@ -1,0 +1,31 @@
+query ListCtsFileImports($first: Int = 20, $after: String) {
+  ctsFileImports(first: $first, after: $after) {
+    nodes {
+      ctsFileImportId
+      destinationTableName
+      fileName
+      totalRowsToProcess
+      addedAt
+      importStatusId
+      processingStatusId
+      rowsFound
+      importStartAt
+      importEndAt
+      processingStartAt
+      processingEndAt
+      failedAttempts
+      lastErrorReason
+      groupKey
+      importType
+      batchDate
+      rowsImported
+      lastFilePartImported
+      destinationPrefix
+      amendmentsMadeFlag
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,0 +1,29 @@
+query ListCtsFileImportsLogs($first: Int = 20, $after: String) {
+  ctsFileImportsLogs(first: $first, after: $after) {
+    nodes {
+      ctsFileImportLogId
+      ctsFileImportId
+      logLevel
+      logMessage
+      errorMessage
+      expectedRecords
+      processedRecords
+      insertedRecords
+      updatedRecords
+      deletedRecords
+      processingStartedAt
+      processingEndedAt
+      insertStartedAt
+      insertEndedAt
+      updateStartedAt
+      updateEndedAt
+      deleteStartedAt
+      deleteEndedAt
+      loggedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

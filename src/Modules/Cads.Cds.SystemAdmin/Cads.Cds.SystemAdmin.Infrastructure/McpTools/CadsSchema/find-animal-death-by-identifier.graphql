@@ -1,0 +1,18 @@
+query FindAnimalDeathByIdentifier($identifier: String!) {
+  animalDeaths(
+    first: 1
+    where: { animalIdentifier: { eq: $identifier } }
+  ) {
+    nodes {
+      animalIdentifier
+      deathDate
+      deathReportedDate
+      deathSiteIdentifier
+      deathReasonSpecies
+      deathReason
+      carcassCollectionSiteIdentifier
+      tseTestRequiredFlag
+      deathReceivedDate
+    }
+  }
+}

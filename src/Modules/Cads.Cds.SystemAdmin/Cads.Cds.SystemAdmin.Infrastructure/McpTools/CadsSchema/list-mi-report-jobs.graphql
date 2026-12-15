@@ -1,0 +1,23 @@
+query ListMiReportJobs($first: Int = 20, $after: String) {
+  miReportJobs(first: $first, after: $after) {
+    nodes {
+      reportJobId
+      reportKey
+      externalSubject
+      requestPayload
+      status
+      s3Key
+      rowCount
+      error
+      createdAt
+      updatedAt
+      startedAt
+      completedAt
+      expiresAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

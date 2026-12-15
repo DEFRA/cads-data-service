@@ -1,0 +1,20 @@
+query ListParties($first: Int = 20, $after: String) {
+  parties(first: $first, after: $after) {
+    nodes {
+      number
+      partyType
+      firstName
+      lastName
+      name
+      mobile
+      landline
+      email
+      locationIdentifier
+      partyState
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,0 +1,14 @@
+query ListMiRoleReportPermissions($first: Int = 20, $after: String) {
+  miRoleReportPermissions(first: $first, after: $after) {
+    nodes {
+      roleId
+      reportId
+      permissionId
+      granted
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

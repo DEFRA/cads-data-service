@@ -1,0 +1,23 @@
+query ListCtsPseudoAnonymisationProgresses($first: Int = 20, $after: String) {
+  ctsPseudoAnonymisationProgresses(first: $first, after: $after) {
+    nodes {
+      progressId
+      runId
+      schemaName
+      tableName
+      status
+      rowsAnonymised
+      startedAt
+      completedAt
+      failedAt
+      errorCode
+      errorMessage
+      elapsedHours
+      elapsedMinutes
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

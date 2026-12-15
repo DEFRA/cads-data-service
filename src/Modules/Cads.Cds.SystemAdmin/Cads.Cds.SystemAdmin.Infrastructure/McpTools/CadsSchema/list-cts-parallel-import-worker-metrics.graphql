@@ -1,0 +1,27 @@
+query ListCtsParallelImportWorkerMetrics($first: Int = 20, $after: String) {
+  ctsParallelImportWorkerMetrics(first: $first, after: $after) {
+    nodes {
+      runId
+      workerName
+      startedAt
+      backendPid
+      status
+      measuredFrom
+      lastProgressAt
+      completedAt
+      partialHistory
+      migratedRows
+      deferredRows
+      successfulBatches
+      executionState
+      elapsedSeconds
+      rowsPerSecond
+      rowsPerMinute
+      elapsedSecondsPerSuccessfulBatch
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

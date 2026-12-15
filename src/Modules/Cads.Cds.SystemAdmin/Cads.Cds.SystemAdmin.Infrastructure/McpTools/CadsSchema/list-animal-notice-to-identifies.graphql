@@ -1,0 +1,26 @@
+query ListAnimalNoticeToIdentifies($first: Int = 20, $after: String) {
+  animalNoticeToIdentifies(first: $first, after: $after) {
+    nodes {
+      noticeReference
+      species
+      animalIdentifier
+      dnaProvenFlag
+      originalAnimalIdentifier
+      originalAnimalIdentifierType
+      breedSpecies
+      breedCode
+      sex
+      issueDate
+      endDate
+      inspectionYear
+      additionalDetails
+      inspectionReference
+      siteIdentifier
+      resolution
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

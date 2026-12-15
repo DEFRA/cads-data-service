@@ -1,0 +1,11 @@
+query ListPartyStates($first: Int = 20, $after: String) {
+  partyStates(first: $first, after: $after) {
+    nodes {
+      state
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,0 +1,15 @@
+query ListLocationCountries($first: Int = 20, $after: String) {
+  locationCountries(first: $first, after: $after) {
+    nodes {
+      code
+      name
+      europeanUnionTradeMemberFlag
+      devolvedAuthorityFlag
+      homeCountryFlag
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

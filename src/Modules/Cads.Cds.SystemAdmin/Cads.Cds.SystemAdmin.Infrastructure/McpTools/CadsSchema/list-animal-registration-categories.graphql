@@ -1,0 +1,11 @@
+query ListAnimalRegistrationCategories($first: Int = 20, $after: String) {
+  animalRegistrationCategories(first: $first, after: $after) {
+    nodes {
+      category
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

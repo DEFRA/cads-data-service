@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -18,13 +18,16 @@
 
   <ItemGroup>
     <PackageReference Include="Bogus" Version="35.6.5" />
-    <PackageReference Include="HotChocolate" Version="16.6.8" />
-    <PackageReference Include="HotChocolate.AspNetCore" Version="16.6.8" />
-    <PackageReference Include="HotChocolate.AspNetCore.Authorization" Version="16.6.8" />
-    <PackageReference Include="HotChocolate.Authorization" Version="16.6.8" />
-    <PackageReference Include="HotChocolate.Data" Version="16.6.8" />
-    <PackageReference Include="HotChocolate.Types" Version="16.6.8" />
-    <PackageReference Include="HotChocolate.Utilities" Version="16.6.8" />
+    <PackageReference Include="HotChocolate" Version="16.8.2" />
+    <PackageReference Include="HotChocolate.Abstractions" Version="16.8.2" />
+    <PackageReference Include="HotChocolate.Adapters.Mcp" Version="16.8.2" />
+    <PackageReference Include="HotChocolate.AspNetCore" Version="16.8.2" />
+    <PackageReference Include="HotChocolate.AspNetCore.Authorization" Version="16.8.2" />
+    <PackageReference Include="HotChocolate.Authorization" Version="16.8.2" />
+    <PackageReference Include="HotChocolate.Data" Version="16.8.2" />
+    <PackageReference Include="HotChocolate.Types" Version="16.8.2" />
+    <PackageReference Include="HotChocolate.Utilities" Version="16.8.2" />
+    <PackageReference Include="HotChocolate.Utilities.DependencyInjection" Version="16.8.2" />
   </ItemGroup>
 
   <ItemGroup>
@@ -33,6 +36,7 @@
 
   <ItemGroup>
     <None Include="Generation\Scenarios\ScenarioFactory.cs" />
+    <None Update="McpTools\**\*.graphql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
-  
+
 </Project>

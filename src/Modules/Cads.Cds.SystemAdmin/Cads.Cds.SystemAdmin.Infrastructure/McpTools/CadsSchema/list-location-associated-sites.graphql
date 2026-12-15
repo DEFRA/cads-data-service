@@ -1,0 +1,15 @@
+query ListLocationAssociatedSites($first: Int = 20, $after: String) {
+  locationAssociatedSites(first: $first, after: $after) {
+    nodes {
+      siteIdentifier
+      associatedSiteIdentifier
+      associatedSiteType
+      startDate
+      endDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

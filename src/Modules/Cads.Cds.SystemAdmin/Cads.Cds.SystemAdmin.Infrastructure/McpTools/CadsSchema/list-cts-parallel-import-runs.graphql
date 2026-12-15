@@ -1,0 +1,19 @@
+query ListCtsParallelImportRuns($first: Int = 20, $after: String) {
+  ctsParallelImportRuns(first: $first, after: $after) {
+    nodes {
+      runId
+      status
+      deleteSource
+      rangeSize
+      createdAt
+      bulkCompletedAt
+      completedAt
+      lastErrorMessage
+      truncateCts
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

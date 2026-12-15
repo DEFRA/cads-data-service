@@ -1,0 +1,14 @@
+query ListMiRoles($first: Int = 20, $after: String) {
+  miRoles(first: $first, after: $after) {
+    nodes {
+      roleId
+      roleKey
+      description
+      createdAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

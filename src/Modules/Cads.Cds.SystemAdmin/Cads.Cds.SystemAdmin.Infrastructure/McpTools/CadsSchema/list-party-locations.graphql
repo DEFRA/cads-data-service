@@ -1,0 +1,11 @@
+query ListPartyLocations($first: Int = 20, $after: String) {
+  partyLocations(first: $first, after: $after) {
+    nodes {
+      identifier
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

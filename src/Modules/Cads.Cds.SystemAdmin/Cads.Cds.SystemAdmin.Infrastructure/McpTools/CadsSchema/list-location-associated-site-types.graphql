@@ -1,0 +1,11 @@
+query ListLocationAssociatedSiteTypes($first: Int = 20, $after: String) {
+  locationAssociatedSiteTypes(first: $first, after: $after) {
+    nodes {
+      type
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,0 +1,12 @@
+query ListLocationSiteTypes($first: Int = 20, $after: String) {
+  locationSiteTypes(first: $first, after: $after) {
+    nodes {
+      type
+      description
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

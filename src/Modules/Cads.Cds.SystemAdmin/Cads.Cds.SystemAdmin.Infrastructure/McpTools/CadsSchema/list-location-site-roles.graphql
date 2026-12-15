@@ -1,0 +1,11 @@
+query ListLocationSiteRoles($first: Int = 20, $after: String) {
+  locationSiteRoles(first: $first, after: $after) {
+    nodes {
+      role
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

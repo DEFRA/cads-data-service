@@ -1,0 +1,15 @@
+query ListAnimalBreeds($first: Int = 20, $after: String) {
+  animalBreeds(first: $first, after: $after) {
+    nodes {
+      species
+      breedCode
+      breed
+      crossBreedFlag
+      state
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

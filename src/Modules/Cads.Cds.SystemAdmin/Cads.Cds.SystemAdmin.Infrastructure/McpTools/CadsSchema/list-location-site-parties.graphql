@@ -1,0 +1,15 @@
+query ListLocationSiteParties($first: Int = 20, $after: String) {
+  locationSiteParties(first: $first, after: $after) {
+    nodes {
+      siteIdentifier
+      partyIdentifier
+      siteRole
+      startDate
+      endDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

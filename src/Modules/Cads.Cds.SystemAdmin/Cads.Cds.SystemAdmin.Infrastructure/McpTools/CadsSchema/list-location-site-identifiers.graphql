@@ -1,0 +1,13 @@
+query ListLocationSiteIdentifiers($first: Int = 20, $after: String) {
+  locationSiteIdentifiers(first: $first, after: $after) {
+    nodes {
+      siteIdentifier
+      identifierType
+      identifierValue
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

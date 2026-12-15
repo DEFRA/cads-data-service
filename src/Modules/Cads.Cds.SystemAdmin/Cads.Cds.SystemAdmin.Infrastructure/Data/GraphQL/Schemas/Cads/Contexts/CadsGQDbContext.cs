@@ -918,7 +918,8 @@ public partial class CadsGQDbContext : DbContext
         {
             entity.HasKey(e => e.ProgressId).HasName("cla_pseudo_anonymisation_progress_pkey");
 
-            entity.ToTable("cla_pseudo_anonymisation_progress", "cads");
+            entity.ToTable("cla_pseudo_anonymisation_progress", "cads", table => table
+                .HasCheckConstraint("cla_pseudo_anonymisation_progress_status_check", "status IN ('PENDING', 'RUNNING', 'COMPLETED', 'ERROR')"));
 
             entity.HasIndex(e => new { e.RunId, e.SchemaName, e.TableName }, "cla_pseudo_anonymisation_prog_run_id_schema_name_table_name_key").IsUnique();
 
@@ -1087,7 +1088,8 @@ public partial class CadsGQDbContext : DbContext
         {
             entity.HasKey(e => new { e.RunId, e.TableName, e.ConstraintName }).HasName("cts_parallel_import_constraint_restore_log_pkey");
 
-            entity.ToTable("cts_parallel_import_constraint_restore_log", "cads");
+            entity.ToTable("cts_parallel_import_constraint_restore_log", "cads", table => table
+                .HasCheckConstraint("cts_parallel_import_constraint_restore_log_status_check", "status IN ('restored', 'already present', 'failed', 'skipped')"));
 
             entity.Property(e => e.RunId).HasColumnName("run_id");
             entity.Property(e => e.TableName).HasColumnName("table_name");
@@ -1107,7 +1109,8 @@ public partial class CadsGQDbContext : DbContext
         {
             entity.HasKey(e => new { e.RunId, e.TableName, e.TransactionRowId }).HasName("cts_parallel_import_deferred_rows_pkey");
 
-            entity.ToTable("cts_parallel_import_deferred_rows", "cads");
+            entity.ToTable("cts_parallel_import_deferred_rows", "cads", table => table
+                .HasCheckConstraint("cts_parallel_import_deferred_rows_status_check", "status IN ('pending', 'resolved', 'error')"));
 
             entity.HasIndex(e => new { e.RunId, e.Status, e.DependencyDepth, e.TableName, e.TransactionRowId }, "cts_parallel_import_deferred_claim_idx");
 
@@ -1157,7 +1160,11 @@ public partial class CadsGQDbContext : DbContext
         {
             entity.HasKey(e => e.RunId).HasName("cts_parallel_import_runs_pkey");
 
-            entity.ToTable("cts_parallel_import_runs", "cads");
+            entity.ToTable("cts_parallel_import_runs", "cads", table =>
+            {
+                table.HasCheckConstraint("cts_parallel_import_runs_status_check", "status IN ('planning', 'ready', 'processing bulk', 'bulk complete', 'processing errors', 'complete', 'complete with errors', 'failed')");
+                table.HasCheckConstraint("cts_parallel_import_runs_range_size_check", "range_size > 0");
+            });
 
             entity.Property(e => e.RunId)
                 .UseIdentityAlwaysColumn()
@@ -1178,7 +1185,8 @@ public partial class CadsGQDbContext : DbContext
         {
             entity.HasKey(e => new { e.RunId, e.TableName }).HasName("cts_parallel_import_status_pkey");
 
-            entity.ToTable("cts_parallel_import_status", "cads");
+            entity.ToTable("cts_parallel_import_status", "cads", table => table
+                .HasCheckConstraint("cts_parallel_import_status_status_check", "status IN ('not started', 'blocked by parents', 'ready', 'processing bulk', 'bulk complete', 'bulk complete with deferred rows', 'processing errors', 'complete', 'complete with errors', 'failed')"));
 
             entity.HasIndex(e => new { e.RunId, e.Status, e.DependencyDepth }, "cts_parallel_import_status_claim_idx");
 
@@ -1206,7 +1214,11 @@ public partial class CadsGQDbContext : DbContext
         {
             entity.HasKey(e => e.TableName).HasName("cts_parallel_import_table_settings_pkey");
 
-            entity.ToTable("cts_parallel_import_table_settings", "cads");
+            entity.ToTable("cts_parallel_import_table_settings", "cads", table =>
+            {
+                table.HasCheckConstraint("cts_parallel_import_table_settings_max_workers_check", "max_workers > 0");
+                table.HasCheckConstraint("cts_parallel_import_table_settings_batch_size_check", "batch_size > 0");
+            });
 
             entity.Property(e => e.TableName).HasColumnName("table_name");
             entity.Property(e => e.BatchSize).HasColumnName("batch_size");
@@ -1219,7 +1231,8 @@ public partial class CadsGQDbContext : DbContext
         {
             entity.HasKey(e => e.WorkId).HasName("cts_parallel_import_work_queue_pkey");
 
-            entity.ToTable("cts_parallel_import_work_queue", "cads");
+            entity.ToTable("cts_parallel_import_work_queue", "cads", table => table
+                .HasCheckConstraint("cts_parallel_import_work_queue_state_check", "state IN ('blocked', 'ready', 'processing', 'complete', 'complete with deferred rows', 'failed')"));
 
             entity.HasIndex(e => new { e.RunId, e.TableName }, "cts_parallel_import_processing_table_idx").HasFilter("(state = 'processing'::text)");
 
@@ -1254,7 +1267,8 @@ public partial class CadsGQDbContext : DbContext
         {
             entity.HasKey(e => new { e.RunId, e.WorkerName }).HasName("cts_parallel_import_workers_pkey");
 
-            entity.ToTable("cts_parallel_import_workers", "cads");
+            entity.ToTable("cts_parallel_import_workers", "cads", table => table
+                .HasCheckConstraint("cts_parallel_import_workers_status_check", "status IN ('starting', 'working', 'waiting', 'complete', 'failed')"));
 
             entity.Property(e => e.RunId).HasColumnName("run_id");
             entity.Property(e => e.WorkerName).HasColumnName("worker_name");
@@ -1338,7 +1352,8 @@ public partial class CadsGQDbContext : DbContext
         {
             entity.HasKey(e => e.ProgressId).HasName("cts_pseudo_anonymisation_progress_pkey");
 
-            entity.ToTable("cts_pseudo_anonymisation_progress", "cads");
+            entity.ToTable("cts_pseudo_anonymisation_progress", "cads", table => table
+                .HasCheckConstraint("cts_pseudo_anonymisation_progress_status_check", "status IN ('PENDING', 'RUNNING', 'COMPLETED', 'ERROR')"));
 
             entity.HasIndex(e => new { e.RunId, e.SchemaName, e.TableName }, "cts_pseudo_anonymisation_prog_run_id_schema_name_table_name_key").IsUnique();
 

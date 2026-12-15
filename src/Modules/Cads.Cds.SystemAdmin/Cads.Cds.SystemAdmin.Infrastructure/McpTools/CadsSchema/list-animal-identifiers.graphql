@@ -1,0 +1,12 @@
+query ListAnimalIdentifiers($first: Int = 20, $after: String) {
+  animalIdentifiers(first: $first, after: $after) {
+    nodes {
+      identifier
+      animalIdentifier1
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

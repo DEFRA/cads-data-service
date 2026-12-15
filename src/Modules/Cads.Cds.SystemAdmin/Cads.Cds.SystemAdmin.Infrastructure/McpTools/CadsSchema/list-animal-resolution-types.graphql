@@ -1,0 +1,11 @@
+query ListAnimalResolutionTypes($first: Int = 20, $after: String) {
+  animalResolutionTypes(first: $first, after: $after) {
+    nodes {
+      resolution
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

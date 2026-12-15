@@ -1,0 +1,19 @@
+query FindAnimalByIdentifier($identifier: String!) {
+  animals(first: 1, where: { identifier: { eq: $identifier } }) {
+    nodes {
+      identifier
+      originalIdentifier
+      species
+      breedSpecies
+      breedCode
+      name
+      sex
+      productionType
+      identificationDate
+      receivedDate
+      registrationSiteIdentifier
+      registrationDate
+      registrationCategory
+    }
+  }
+}

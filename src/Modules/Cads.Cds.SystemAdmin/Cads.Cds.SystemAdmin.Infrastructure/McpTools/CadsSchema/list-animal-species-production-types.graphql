@@ -1,0 +1,12 @@
+query ListAnimalSpeciesProductionTypes($first: Int = 20, $after: String) {
+  animalSpeciesProductionTypes(first: $first, after: $after) {
+    nodes {
+      species
+      productionType
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

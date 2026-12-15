@@ -472,6 +472,39 @@ You can command the platform script to copy the seed data from your locally clon
 
 This is an optional flag and if not used the syncing of the data seed scripts into the localstack bucket will be skipped.
 
+#### Generate SystemAdmin local development seed files
+
+`LocalDevelopmentSeedDataGenerator.GenerateAsync` creates one JSON file per supplied DbContext, with generated rows for each mapped table. Resolve and pass all six SystemAdmin contexts (`SystemAdminReadDbContext`, `SystemAdminWriteDbContext`, `CadsGQDbContext`, `CtsGQDbContext`, `CtsAuditGQDbContext`, and `CtsTransactionsGQDbContext`) from a local DI scope:
+
+```csharp
+await LocalDevelopmentSeedDataGenerator.GenerateAsync(
+    Path.Combine(AppContext.BaseDirectory, "seed-data"),
+    dbContexts,
+    rowsPerTable: 1,
+    seed: 123);
+```
+
+This writes synthetic sample data only; it does not connect to or modify databases. Foreign keys are linked to generated principal keys within the same DbContext seed file; optional references to principals not represented by that context are set to null, while required unresolved references stop generation. Pass `includedDbContextTypes` to generate seed files only for selected DbContext types; included contexts must still contain the principals required by their foreign keys. Other database constraints (such as unique indexes or check constraints) can still reject synthetic values. Use the importer below to validate a file first; invalid data is rolled back, not partially applied.
+
+To generate and import seed files automatically at application startup, set `Modules__SystemAdmin__LocalDevelopmentSeedData__Enabled=true` in the local environment (for example, in `docker-compose.override.yml`). This feature refuses to run outside the `Development` environment. Optional settings are `Modules__SystemAdmin__LocalDevelopmentSeedData__OutputDirectory` (defaults to `seed-data`), `Modules__SystemAdmin__LocalDevelopmentSeedData__RowsPerTable` (defaults to `1`), `Modules__SystemAdmin__LocalDevelopmentSeedData__Seed` (defaults to `1`), and `Modules__SystemAdmin__LocalDevelopmentSeedData__IncludedDbContexts` (defaults to `CadsGQDbContext`, `CtsAuditGQDbContext`, `CtsGQDbContext`, and `CtsTransactionsGQDbContext`). Configure included contexts by type name or fully qualified type name, for example `Modules__SystemAdmin__LocalDevelopmentSeedData__IncludedDbContexts__0=CadsGQDbContext`. Restart the application to truncate the `cads`, `cts`, `cts_audit`, and `cts_transactions` application data, reset identities, generate seed files for the included contexts, and import them. The read and write persistence contexts map the same file-import table, so neither is included by default. Imports remain insert-only; startup cleanup prevents existing seed keys from colliding.
+
+#### Import SystemAdmin local development seed files
+
+Import one seed file at a time using the matching DbContext, configured for your local PostgreSQL database. The importer rejects non-local PostgreSQL hosts, validates the file's context, tables, columns and required values against the EF model, preserves generated-on-add keys needed by foreign keys, and inserts without updating or deleting existing records. Each file is applied in a transaction. If a database constraint rejects rows (including foreign-key or uniqueness constraints), that file's transaction is rolled back.
+
+```csharp
+var dbContext = serviceProvider.GetRequiredService<CtsGQDbContext>();
+var seedFile = Path.Combine(AppContext.BaseDirectory, "seed-data", "CtsGQDbContext.seed.json");
+
+// Check model and database constraints without keeping the inserted rows.
+await LocalDevelopmentSeedDataImporter.ImportAsync(seedFile, dbContext, validateOnly: true);
+
+// Import after reviewing a successful validation.
+await LocalDevelopmentSeedDataImporter.ImportAsync(seedFile, dbContext);
+```
+
+Import only files for contexts you intend to write to, and avoid importing duplicate tables from overlapping contexts (for example, both SystemAdmin read and write context files contain the shared file-import table). The local Compose configuration points its read and write connection strings at the local Postgres service; do not override this utility's local-host guard or point it at a shared environment. Imports do not upsert, so duplicate keys or unique values fail rather than overwrite existing data.
+
 ## Accessing Services
 
 **'cads-data-service'**

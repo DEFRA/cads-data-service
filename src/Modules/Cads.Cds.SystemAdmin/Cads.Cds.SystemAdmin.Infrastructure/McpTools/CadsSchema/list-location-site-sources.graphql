@@ -1,0 +1,11 @@
+query ListLocationSiteSources($first: Int = 20, $after: String) {
+  locationSiteSources(first: $first, after: $after) {
+    nodes {
+      source
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

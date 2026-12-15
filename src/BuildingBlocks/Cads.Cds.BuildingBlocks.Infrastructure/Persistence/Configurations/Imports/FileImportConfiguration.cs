@@ -30,7 +30,7 @@ public class FileImportConfiguration : IEntityTypeConfiguration<FileImport>
 
         builder.Property(x => x.Id)
             .HasColumnName("cts_file_import_id")
-            .ValueGeneratedOnAdd();
+            .UseIdentityAlwaysColumn();
 
         // Core fields
         builder.Property(x => x.DestinationTableName)

@@ -1,0 +1,12 @@
+query ListAnimalGenotypes($first: Int = 20, $after: String) {
+  animalGenotypes(first: $first, after: $after) {
+    nodes {
+      species
+      genotype
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

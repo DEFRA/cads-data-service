@@ -1,0 +1,11 @@
+query ListPartySpecies($first: Int = 20, $after: String) {
+  partySpecies(first: $first, after: $after) {
+    nodes {
+      species
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

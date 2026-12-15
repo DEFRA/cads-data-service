@@ -1,0 +1,19 @@
+query ListLocationSites($first: Int = 20, $after: String) {
+  locationSites(first: $first, after: $after) {
+    nodes {
+      identifier
+      siteType
+      name
+      locationIdentifier
+      siteSource
+      destroyIdentityDocumentsFlag
+      state
+      startDate
+      endDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

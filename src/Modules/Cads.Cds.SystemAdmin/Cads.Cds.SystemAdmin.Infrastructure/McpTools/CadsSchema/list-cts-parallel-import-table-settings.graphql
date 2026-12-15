@@ -1,0 +1,13 @@
+query ListCtsParallelImportTableSettings($first: Int = 20, $after: String) {
+  ctsParallelImportTableSettings(first: $first, after: $after) {
+    nodes {
+      tableName
+      maxWorkers
+      batchSize
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,0 +1,16 @@
+query ListAnimalCollectiveParties($first: Int = 20, $after: String) {
+  animalCollectiveParties(first: $first, after: $after) {
+    nodes {
+      species
+      siteIdentifier
+      partyIdentifier
+      collectiveRole
+      startDate
+      endDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

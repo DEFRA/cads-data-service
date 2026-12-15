@@ -1,0 +1,16 @@
+query ListMiReports($first: Int = 20, $after: String) {
+  miReports(first: $first, after: $after) {
+    nodes {
+      reportId
+      reportKey
+      title
+      description
+      isActive
+      createdAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

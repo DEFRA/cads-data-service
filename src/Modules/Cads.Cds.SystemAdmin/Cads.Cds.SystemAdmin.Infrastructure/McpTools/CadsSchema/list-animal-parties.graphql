@@ -1,0 +1,15 @@
+query ListAnimalParties($first: Int = 20, $after: String) {
+  animalParties(first: $first, after: $after) {
+    nodes {
+      animalIdentifier
+      partyIdentifier
+      animalRole
+      startDate
+      endDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

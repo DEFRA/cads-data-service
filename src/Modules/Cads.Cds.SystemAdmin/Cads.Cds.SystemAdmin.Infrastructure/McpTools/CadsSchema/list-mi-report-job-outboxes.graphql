@@ -1,0 +1,19 @@
+query ListMiReportJobOutboxes($first: Int = 20, $after: String) {
+  miReportJobOutboxes(first: $first, after: $after) {
+    nodes {
+      outboxId
+      reportJobId
+      subject
+      payload
+      status
+      attempts
+      lastError
+      createdAt
+      dispatchedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

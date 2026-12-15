@@ -1,0 +1,20 @@
+query FindLocationsByPostcode($postcode: String!, $first: Int = 20, $after: String) {
+  locations(
+    first: $first
+    after: $after
+    where: { postcode: { eq: $postcode } }
+  ) {
+    nodes {
+      identifier
+      singleLineAddress
+      postcode
+      countryCode
+      easting
+      northing
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

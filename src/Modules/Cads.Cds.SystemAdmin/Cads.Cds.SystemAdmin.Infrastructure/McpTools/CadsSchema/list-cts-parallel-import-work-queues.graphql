@@ -1,0 +1,25 @@
+query ListCtsParallelImportWorkQueues($first: Int = 20, $after: String) {
+  ctsParallelImportWorkQueues(first: $first, after: $after) {
+    nodes {
+      workId
+      runId
+      tableName
+      dependencyDepth
+      minimumTransId
+      maximumTransId
+      state
+      claimedBy
+      claimedBackendPid
+      claimedAt
+      heartbeatAt
+      rowsMigrated
+      rowsDeferred
+      completedAt
+      lastErrorMessage
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

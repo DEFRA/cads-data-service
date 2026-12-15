@@ -1,0 +1,13 @@
+query ListMiPermissions($first: Int = 20, $after: String) {
+  miPermissions(first: $first, after: $after) {
+    nodes {
+      permissionId
+      permissionKey
+      description
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,0 +1,15 @@
+query ListPartyHauliers($first: Int = 20, $after: String) {
+  partyHauliers(first: $first, after: $after) {
+    nodes {
+      identifier
+      partyNumber
+      authorisationNumber
+      startDate
+      endDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

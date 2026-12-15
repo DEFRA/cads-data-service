@@ -1,0 +1,11 @@
+query ListAnimalStates($first: Int = 20, $after: String) {
+  animalStates(first: $first, after: $after) {
+    nodes {
+      state
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,0 +1,11 @@
+query ListAnimalPartyRefs($first: Int = 20, $after: String) {
+  animalPartyRefs(first: $first, after: $after) {
+    nodes {
+      identifier
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

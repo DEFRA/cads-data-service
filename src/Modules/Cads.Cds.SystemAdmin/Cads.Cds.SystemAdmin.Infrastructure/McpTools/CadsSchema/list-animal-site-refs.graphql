@@ -1,0 +1,11 @@
+query ListAnimalSiteRefs($first: Int = 20, $after: String) {
+  animalSiteRefs(first: $first, after: $after) {
+    nodes {
+      identifier
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

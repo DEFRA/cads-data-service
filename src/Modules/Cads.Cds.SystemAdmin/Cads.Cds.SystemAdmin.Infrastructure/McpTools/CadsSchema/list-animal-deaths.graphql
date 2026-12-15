@@ -1,0 +1,19 @@
+query ListAnimalDeaths($first: Int = 20, $after: String) {
+  animalDeaths(first: $first, after: $after) {
+    nodes {
+      animalIdentifier
+      deathDate
+      deathReportedDate
+      deathSiteIdentifier
+      deathReasonSpecies
+      deathReason
+      carcassCollectionSiteIdentifier
+      tseTestRequiredFlag
+      deathReceivedDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

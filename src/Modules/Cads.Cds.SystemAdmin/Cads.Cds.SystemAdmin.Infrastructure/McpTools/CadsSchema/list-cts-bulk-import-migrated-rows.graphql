@@ -1,0 +1,13 @@
+query ListCtsBulkImportMigratedRows($first: Int = 20, $after: String) {
+  ctsBulkImportMigratedRows(first: $first, after: $after) {
+    nodes {
+      tableName
+      transactionRowId
+      migratedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

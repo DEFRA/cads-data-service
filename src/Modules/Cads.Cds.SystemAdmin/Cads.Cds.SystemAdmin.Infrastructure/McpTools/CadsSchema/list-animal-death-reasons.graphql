@@ -1,0 +1,12 @@
+query ListAnimalDeathReasons($first: Int = 20, $after: String) {
+  animalDeathReasons(first: $first, after: $after) {
+    nodes {
+      species
+      reason
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

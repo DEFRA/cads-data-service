@@ -1,0 +1,24 @@
+query ListAnimalCollectiveRegistrations($first: Int = 20, $after: String) {
+  animalCollectiveRegistrations(first: $first, after: $after) {
+    nodes {
+      identifier
+      species
+      siteIdentifier
+      quantity
+      birthYear
+      registrationDate
+      identificationDate
+      genotypeSpecies
+      genotype
+      markSpecies
+      markCollectiveSiteIdentifier
+      mark
+      breedSpecies
+      breedCode
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

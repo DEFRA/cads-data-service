@@ -1,0 +1,14 @@
+query ListMiReportGroups($first: Int = 20, $after: String) {
+  miReportGroups(first: $first, after: $after) {
+    nodes {
+      groupId
+      groupKey
+      title
+      displayOrder
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

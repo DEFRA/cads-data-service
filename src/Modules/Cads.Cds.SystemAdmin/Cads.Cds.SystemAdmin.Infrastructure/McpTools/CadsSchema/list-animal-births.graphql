@@ -1,0 +1,20 @@
+query ListAnimalBirths($first: Int = 20, $after: String) {
+  animalBirths(first: $first, after: $after) {
+    nodes {
+      animalIdentifier
+      birthSiteIdentifier
+      birthDate
+      birthYear
+      birthMarkSpecies
+      birthMarkCollectiveSiteIdentifier
+      birthMark
+      assistedBirthFlag
+      multipleBirthsFlag
+      embryoTransferFlag
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

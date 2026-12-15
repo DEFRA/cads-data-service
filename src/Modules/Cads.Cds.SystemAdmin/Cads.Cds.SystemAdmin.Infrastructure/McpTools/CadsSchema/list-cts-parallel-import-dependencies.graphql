@@ -1,0 +1,13 @@
+query ListCtsParallelImportDependencies($first: Int = 20, $after: String) {
+  ctsParallelImportDependencies(first: $first, after: $after) {
+    nodes {
+      runId
+      childTable
+      parentTable
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

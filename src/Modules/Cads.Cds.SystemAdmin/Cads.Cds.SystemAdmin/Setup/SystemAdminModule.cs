@@ -59,6 +59,16 @@ public sealed class SystemAdminModule : IModule
                 .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
             app.MapGraphQL("/graphql/cts-transactions", schemaName: "CtsTransactionsSchema")
                 .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            
+            app.MapGraphQLMcp("/graphql/cads/mcp", schemaName: "CadsSchema")
+                .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            app.MapGraphQLMcp("/graphql/cts/mcp", schemaName: "CtsSchema")
+                .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            app.MapGraphQLMcp("/graphql/cts-audit/mcp", schemaName: "CtsAuditSchema")
+                .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            app.MapGraphQLMcp("/graphql/cts-transactions/mcp", schemaName: "CtsTransactionsSchema")
+                .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+
         }
     }
 }

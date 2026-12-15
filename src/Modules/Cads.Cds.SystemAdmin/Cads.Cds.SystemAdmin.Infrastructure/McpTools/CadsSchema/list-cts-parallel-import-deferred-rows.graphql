@@ -1,0 +1,25 @@
+query ListCtsParallelImportDeferredRows($first: Int = 20, $after: String) {
+  ctsParallelImportDeferredRows(first: $first, after: $after) {
+    nodes {
+      runId
+      tableName
+      transactionRowId
+      dependencyDepth
+      status
+      bulkErrorMessage
+      retryCount
+      errorSqlstate
+      errorMessage
+      errorDetail
+      errorHint
+      errorContext
+      deferredAt
+      lastAttemptedAt
+      resolvedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

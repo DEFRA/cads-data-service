@@ -1,0 +1,17 @@
+query ListAnimalLostOrStolenStatuses($first: Int = 20, $after: String) {
+  animalLostOrStolenStatuses(first: $first, after: $after) {
+    nodes {
+      animalIdentifier
+      eventDate
+      state
+      crimeReferenceNumber
+      homeSiteIdentifier
+      foundDeadFlag
+      receivedDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

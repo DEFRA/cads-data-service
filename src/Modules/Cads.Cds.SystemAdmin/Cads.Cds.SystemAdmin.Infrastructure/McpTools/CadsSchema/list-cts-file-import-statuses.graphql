@@ -1,0 +1,12 @@
+query ListCtsFileImportStatuses($first: Int = 20, $after: String) {
+  ctsFileImportStatuses(first: $first, after: $after) {
+    nodes {
+      importStatusId
+      statusDescription
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

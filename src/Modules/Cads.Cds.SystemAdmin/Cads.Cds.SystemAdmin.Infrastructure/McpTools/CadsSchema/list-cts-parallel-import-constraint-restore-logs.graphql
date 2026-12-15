@@ -1,0 +1,16 @@
+query ListCtsParallelImportConstraintRestoreLogs($first: Int = 20, $after: String) {
+  ctsParallelImportConstraintRestoreLogs(first: $first, after: $after) {
+    nodes {
+      runId
+      tableName
+      constraintName
+      status
+      errorMessage
+      attemptedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

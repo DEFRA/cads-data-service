@@ -1,0 +1,14 @@
+query ListAnimalUnregisteredParents($first: Int = 20, $after: String) {
+  animalUnregisteredParents(first: $first, after: $after) {
+    nodes {
+      animalIdentifier
+      sireAnimalIdentifier
+      geneticDamAnimalIdentifier
+      birthDamAnimalIdentifier
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,0 +1,22 @@
+query ListCtsParallelImportStatuses($first: Int = 20, $after: String) {
+  ctsParallelImportStatuses(first: $first, after: $after) {
+    nodes {
+      runId
+      tableName
+      dependencyDepth
+      originalTotal
+      numberMigrated
+      numberDeferred
+      status
+      startedAt
+      bulkCompletedAt
+      completedAt
+      updatedAt
+      lastErrorMessage
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

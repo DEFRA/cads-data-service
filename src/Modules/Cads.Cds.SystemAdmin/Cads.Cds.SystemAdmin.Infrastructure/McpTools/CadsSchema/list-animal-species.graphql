@@ -1,0 +1,11 @@
+query ListAnimalSpecies($first: Int = 50, $after: String) {
+  animalSpecies(first: $first, after: $after) {
+    nodes {
+      species
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

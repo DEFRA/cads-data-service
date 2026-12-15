@@ -1,0 +1,11 @@
+query ListLocationSiteStates($first: Int = 20, $after: String) {
+  locationSiteStates(first: $first, after: $after) {
+    nodes {
+      state
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

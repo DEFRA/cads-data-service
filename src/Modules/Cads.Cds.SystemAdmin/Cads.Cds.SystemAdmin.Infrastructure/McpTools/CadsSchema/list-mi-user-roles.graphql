@@ -1,0 +1,13 @@
+query ListMiUserRoles($first: Int = 20, $after: String) {
+  miUserRoles(first: $first, after: $after) {
+    nodes {
+      userId
+      roleId
+      grantedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

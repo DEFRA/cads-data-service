@@ -1,0 +1,23 @@
+query ListCtsParallelImportWorkers($first: Int = 20, $after: String) {
+  ctsParallelImportWorkers(first: $first, after: $after) {
+    nodes {
+      runId
+      workerName
+      backendPid
+      status
+      currentWorkId
+      currentTableName
+      batchesCommitted
+      rowsMigrated
+      rowsDeferred
+      startedAt
+      heartbeatAt
+      completedAt
+      lastErrorMessage
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,0 +1,13 @@
+query ListAnimalCollectiveRefs($first: Int = 20, $after: String) {
+  animalCollectiveRefs(first: $first, after: $after) {
+    nodes {
+      species
+      siteIdentifier
+      state
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

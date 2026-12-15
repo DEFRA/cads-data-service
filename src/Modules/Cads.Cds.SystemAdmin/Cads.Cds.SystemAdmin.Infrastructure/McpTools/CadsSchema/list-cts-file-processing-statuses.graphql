@@ -1,0 +1,12 @@
+query ListCtsFileProcessingStatuses($first: Int = 20, $after: String) {
+  ctsFileProcessingStatuses(first: $first, after: $after) {
+    nodes {
+      processingStatusId
+      statusDescription
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

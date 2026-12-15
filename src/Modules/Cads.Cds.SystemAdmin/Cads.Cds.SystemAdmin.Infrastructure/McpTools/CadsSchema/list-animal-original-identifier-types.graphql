@@ -1,0 +1,11 @@
+query ListAnimalOriginalIdentifierTypes($first: Int = 20, $after: String) {
+  animalOriginalIdentifierTypes(first: $first, after: $after) {
+    nodes {
+      type
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

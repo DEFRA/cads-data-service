@@ -1,0 +1,11 @@
+query ListPartyTypes($first: Int = 20, $after: String) {
+  partyTypes(first: $first, after: $after) {
+    nodes {
+      type
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

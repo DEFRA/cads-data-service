@@ -1,0 +1,15 @@
+query ListAnimalMarks($first: Int = 20, $after: String) {
+  animalMarks(first: $first, after: $after) {
+    nodes {
+      species
+      collectiveSiteIdentifier
+      mark
+      startDate
+      endDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

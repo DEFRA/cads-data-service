@@ -1,0 +1,11 @@
+query ListAnimalCollectiveRoles($first: Int = 20, $after: String) {
+  animalCollectiveRoles(first: $first, after: $after) {
+    nodes {
+      role
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

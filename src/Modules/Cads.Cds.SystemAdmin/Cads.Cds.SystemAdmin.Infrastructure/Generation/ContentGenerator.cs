@@ -49,7 +49,8 @@ public class ContentGenerator<T>(
             .Where(x => x.CanWrite && !hiddenProperties.Contains(x.Name)))
         {
             var entityTypeProperty = entityType?.FindProperty(property.Name);
-            faker.RuleFor(property.Name, f => f.GenerateDefaultValue(property, entityTypeProperty));
+            var tableName = entityType?.GetTableName();
+            faker.RuleFor(property.Name, f => f.GenerateDefaultValue(property.Name, property.PropertyType, entityTypeProperty, tableName));
         }
     }
 

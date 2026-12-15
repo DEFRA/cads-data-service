@@ -1,0 +1,16 @@
+query ListAnimalCollectives($first: Int = 20, $after: String) {
+  animalCollectives(first: $first, after: $after) {
+    nodes {
+      animalIdentifier
+      species
+      homeCollectiveSiteIdentifier
+      currentCollectiveSiteIdentifier
+      startDate
+      endDate
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

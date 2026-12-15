@@ -1,0 +1,19 @@
+query FindAnimalBirthByIdentifier($identifier: String!) {
+  animalBirths(
+    first: 1
+    where: { animalIdentifier: { eq: $identifier } }
+  ) {
+    nodes {
+      animalIdentifier
+      birthSiteIdentifier
+      birthDate
+      birthYear
+      birthMarkSpecies
+      birthMarkCollectiveSiteIdentifier
+      birthMark
+      assistedBirthFlag
+      multipleBirthsFlag
+      embryoTransferFlag
+    }
+  }
+}

@@ -1,0 +1,11 @@
+query ListLocationPartyRefs($first: Int = 20, $after: String) {
+  locationPartyRefs(first: $first, after: $after) {
+    nodes {
+      partyIdentifier
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

@@ -1,3 +1,4 @@
+using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Mcp;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Queries;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.Cads.Contexts;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.Cts.Contexts;
@@ -6,6 +7,7 @@ using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsTransactions.C
 using HotChocolate.Execution.Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System;
 
 namespace Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Setup;
 
@@ -18,56 +20,34 @@ public static class ServiceCollectionExtensions
         var enableIntrospection = config.GetValue("Modules:SystemAdmin:EnableGraphQlIntrospection", false);
 
         services
-            .AddGraphQLServer("CadsSchema")
-            .AddAuthorization()
-            .AllowIntrospectionWhen(enableIntrospection)
-            .AddMaxExecutionDepthRule(MaxExecutionDepth, skipIntrospectionFields: true)
-            .AddQueryType(q => q.Name("Query"))
-            .AddTypeExtension<ErdQuery<CadsGQDbContext>>()
-            .AddTypeExtension<CadsGraphQuery>()
-            .AddProjections()
-            .AddFiltering()
-            .AddSorting()
-            .AddPagingArguments();
+            .AddGraphQlServerForSchema<CadsGQDbContext, CadsGraphQuery>("CadsSchema", enableIntrospection, MaxExecutionDepth)
+            .AddGraphQlServerForSchema<CtsGQDbContext, CtsGraphQuery>("CtsSchema", enableIntrospection, MaxExecutionDepth)
+            .AddGraphQlServerForSchema<CtsAuditGQDbContext, CtsAuditGraphQuery>("CtsAuditSchema", enableIntrospection, MaxExecutionDepth)
+            .AddGraphQlServerForSchema<CtsTransactionsGQDbContext, CtsTransactionsGraphQuery>("CtsTransactionsSchema", enableIntrospection, MaxExecutionDepth);
+          
+        return services;
+    }
 
-        services
-            .AddGraphQLServer("CtsSchema")
+    private static IServiceCollection AddGraphQlServerForSchema<TDbContext, TQuery>(this IServiceCollection services, string schemaName, bool enableIntrospection, int maxExecutionDepth)
+        where TDbContext : Microsoft.EntityFrameworkCore.DbContext
+        where TQuery : class
+    {
+        services.AddGraphQLServer(schemaName)
             .AddAuthorization()
             .AllowIntrospectionWhen(enableIntrospection)
             .AddMaxExecutionDepthRule(MaxExecutionDepth, skipIntrospectionFields: true)
             .AddQueryType(q => q.Name("Query"))
-            .AddTypeExtension<ErdQuery<CtsGQDbContext>>()
-            .AddTypeExtension<CtsGraphQuery>()
+            .AddTypeExtension<ErdQuery<TDbContext>>()
+            .AddTypeExtension<TQuery>()
             .AddProjections()
             .AddFiltering()
             .AddSorting()
-            .AddPagingArguments();
-
-        services
-            .AddGraphQLServer("CtsAuditSchema")
-            .AddAuthorization()
-            .AllowIntrospectionWhen(enableIntrospection)
-            .AddMaxExecutionDepthRule(MaxExecutionDepth, skipIntrospectionFields: true)
-            .AddQueryType(q => q.Name("Query"))
-            .AddTypeExtension<ErdQuery<CtsAuditGQDbContext>>()
-            .AddTypeExtension<CtsAuditGraphQuery>()
-            .AddProjections()
-            .AddFiltering()
-            .AddSorting()
-            .AddPagingArguments();
-
-        services
-            .AddGraphQLServer("CtsTransactionsSchema")
-            .AddAuthorization()
-            .AllowIntrospectionWhen(enableIntrospection)
-            .AddMaxExecutionDepthRule(MaxExecutionDepth, skipIntrospectionFields: true)
-            .AddQueryType(q => q.Name("Query"))
-            .AddTypeExtension<ErdQuery<CtsTransactionsGQDbContext>>()
-            .AddTypeExtension<CtsTransactionsGraphQuery>()
-            .AddProjections()
-            .AddFiltering()
-            .AddSorting()
-            .AddPagingArguments();
+            .AddPagingArguments()
+            .AddMcp(configureServerOptions: options =>
+            {
+                options.InitializationTimeout = TimeSpan.FromSeconds(30);
+            })
+            .AddMcpStorage(_ => new FileMcpStorage(schemaName));
 
         return services;
     }

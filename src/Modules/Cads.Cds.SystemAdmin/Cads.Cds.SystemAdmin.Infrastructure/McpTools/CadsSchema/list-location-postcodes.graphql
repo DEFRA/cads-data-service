@@ -1,0 +1,11 @@
+query ListLocationPostcodes($first: Int = 20, $after: String) {
+  locationPostcodes(first: $first, after: $after) {
+    nodes {
+      postcode
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}

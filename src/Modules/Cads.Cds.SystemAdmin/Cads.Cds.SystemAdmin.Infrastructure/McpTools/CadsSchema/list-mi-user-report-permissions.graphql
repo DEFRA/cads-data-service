@@ -1,0 +1,16 @@
+query ListMiUserReportPermissions($first: Int = 20, $after: String) {
+  miUserReportPermissions(first: $first, after: $after) {
+    nodes {
+      userId
+      reportId
+      permissionId
+      granted
+      reason
+      grantedAt
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
