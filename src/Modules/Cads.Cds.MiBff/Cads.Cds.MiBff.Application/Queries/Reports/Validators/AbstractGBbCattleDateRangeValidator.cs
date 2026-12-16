@@ -9,7 +9,7 @@ public abstract class AbstractGBbCattleDateRangeValidator<T> : GetReportQueryVal
     {
         RuleFor(x => x.StartDate.Year).InclusiveBetween(1998, DateTime.UtcNow.Year);
         RuleFor(x => x.StartDate).LessThan(x => x.EndDate);
-        RuleFor(x => x.EndDate.Year).InclusiveBetween(1998, DateTime.UtcNow.Year);
+        RuleFor(x => x.EndDate.Year).InclusiveBetween(1998, DateTime.UtcNow.Year + 1);
         RuleFor(x => x)
             .Must(x => x.EndDate <= x.StartDate.AddYears(3))
             .When(x => x.EndDate > x.StartDate)
