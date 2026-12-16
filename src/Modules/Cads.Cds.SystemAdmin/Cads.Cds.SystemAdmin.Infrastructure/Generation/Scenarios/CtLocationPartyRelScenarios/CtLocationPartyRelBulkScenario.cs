@@ -15,8 +15,7 @@ namespace Cads.Cds.SystemAdmin.Infrastructure.Generation.Scenarios.CtLocationPar
 public class CtLocationPartyRelBulkScenario(
     CtsTransactionsGQDbContext dbContext,
     IFileNameGenerator fileNameGenerator,
-    IFileAssembler fileAssembler,
-    IBusinessKeysAllocator businessKeysAllocator)
+    IFileAssembler fileAssembler)
     : GenerationScenario<CtLocationPartyRel>("ct_location_party_rel_bulk_scenario", ImportActionType.Bulk, dbContext, fileNameGenerator, fileAssembler)
 {
     protected override RuleBuilder<CtLocationPartyRel>? OverrideRulesBuilder { get; init; } =
