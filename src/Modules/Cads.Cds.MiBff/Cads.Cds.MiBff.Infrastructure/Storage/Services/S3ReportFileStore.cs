@@ -132,6 +132,12 @@ public class S3ReportFileStore(IS3ClientFactory s3ClientFactory, MiBffStorageCon
 
         var client = s3ClientFactory.GetClientInfo<CadsMiReportStorageClient>();
 
+        // Sign against the public endpoint when one is configured (e.g. LocalStack reached from the
+        // host), so the URL is resolvable by the caller rather than only from inside the container network.
+        var presignClient = s3ClientFactory.HasStorageClient(nameof(CadsMiReportPresignStorageClient))
+            ? s3ClientFactory.GetClient<CadsMiReportPresignStorageClient>()
+            : client.Client;
+
         var expiryMinutes = storageConfig.CadsMiReports.PresignedUrlExpiryMinutes > 0
             ? storageConfig.CadsMiReports.PresignedUrlExpiryMinutes
             : DefaultExpiryMinutes;
@@ -142,13 +148,13 @@ public class S3ReportFileStore(IS3ClientFactory s3ClientFactory, MiBffStorageCon
         // which breaks against LocalStack (and any other plain-HTTP endpoint override) since the
         // resulting URL can't complete a TLS handshake. Derive the protocol from the configured
         // endpoint instead, so real AWS (ServiceURL unset) still defaults to HTTPS.
-        var protocol = client.Client.Config?.ServiceURL?.StartsWith("http://", StringComparison.OrdinalIgnoreCase) == true
+        var protocol = presignClient.Config?.ServiceURL?.StartsWith("http://", StringComparison.OrdinalIgnoreCase) == true
             ? Protocol.HTTP
             : Protocol.HTTPS;
 
         try
         {
-            var url = client.Client.GetPreSignedURL(new GetPreSignedUrlRequest
+            var url = presignClient.GetPreSignedURL(new GetPreSignedUrlRequest
             {
                 BucketName = client.BucketName,
                 Key = key,

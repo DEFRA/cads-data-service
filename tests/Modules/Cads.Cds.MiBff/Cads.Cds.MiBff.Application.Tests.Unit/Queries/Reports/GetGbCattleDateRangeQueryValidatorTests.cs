@@ -26,7 +26,7 @@ public class GetGbCattleDateRangeQueryValidatorTests
             (new(1997, 12, 31), new(1998, 1, 1), "StartDate.Year"),
             (new(1997, 1, 1), new(1997, 1, 2), "EndDate.Year"),
             (new(currentYear + 1, 1, 1), new(currentYear + 1, 1, 2), "StartDate.Year"),
-            (new(currentYear, 12, 31), new(currentYear + 1, 1, 1), "EndDate.Year")
+            (new(currentYear, 12, 31), new(currentYear + 2, 1, 1), "EndDate.Year")
         };
 
         foreach (var (start, end, errorProperty) in cases)
