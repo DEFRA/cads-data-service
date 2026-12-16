@@ -5,7 +5,7 @@ using FluentAssertions;
 using System.Net;
 using System.Text.Json;
 
-namespace Cads.Cds.SystemAdmin.Tests.Integration.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Integration.DbAdmin.Endpoints;
 
 [Collection("SystemAdminIntegration"), Trait("Dependence", "testcontainers")]
 public class DbAdminEndpointTests(ApiContainerFixture apiContainerFixture)

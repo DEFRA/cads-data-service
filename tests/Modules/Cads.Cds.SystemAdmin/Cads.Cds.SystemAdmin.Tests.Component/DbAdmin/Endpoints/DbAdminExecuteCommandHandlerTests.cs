@@ -12,7 +12,7 @@ using Moq;
 using System.Security.Claims;
 using System.Text.Json;
 
-namespace Cads.Cds.SystemAdmin.Tests.Component.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Component.DbAdmin.Endpoints;
 
 public class DbAdminExecuteCommandHandlerTests
 {

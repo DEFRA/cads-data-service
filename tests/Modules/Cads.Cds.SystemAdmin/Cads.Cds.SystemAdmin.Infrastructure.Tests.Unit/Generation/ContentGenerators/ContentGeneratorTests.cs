@@ -1,6 +1,8 @@
+using Cads.Cds.SystemAdmin.Application.Generation.Commands;
 using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
 using Cads.Cds.SystemAdmin.Core.DTOs.Generation;
+using Cads.Cds.SystemAdmin.Core.Exceptions;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsTransactions.Contexts;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsTransactions.Entities;
 using Cads.Cds.SystemAdmin.Infrastructure.Generation;
@@ -21,6 +23,9 @@ public class ContentGeneratorTests
 
         return new CtsTransactionsGQDbContext(options);
     }
+
+    private static GenerationRowContext Row(decimal key, string audType = "I") =>
+        new(key, new Dictionary<string, decimal>(), audType);
 
     [Fact]
     public void GenerateBulk_SetsTransTypeToB_AndLocIdToBusinessKey_AndAppliesRules()
@@ -51,8 +56,7 @@ public class ContentGeneratorTests
         var result = contentGenerator.Generate(
             new CreateGenerationRequestDto
             {
-                Scenario = "Bulk",
-                BusinessKeys = keys
+                Scenario = "Bulk"
             },
             new GenerationContext(rows),
             seed: 123);
@@ -95,8 +99,7 @@ public class ContentGeneratorTests
         var result = contentGenerator.Generate(
             new CreateGenerationRequestDto
             {
-                Scenario = "Bulk",
-                BusinessKeys = keys
+                Scenario = "Bulk"
             },
             new GenerationContext(rows),
             seed: 123);
@@ -105,6 +108,29 @@ public class ContentGeneratorTests
 
         Assert.Equal(["Slt", "Location ID"], first.Keys);
         Assert.Equal(100m, Convert.ToDecimal(first["Location ID"]));
+    }
+
+    [Fact]
+    public void Generate_PassesEachRowContextToTransform_InOrder()
+    {
+        using var db = CreateDbContext("Generate_PassesEachRowContextToTransform_InOrder");
+
+        var contentGenerator = new ContentGenerator<CtLocation>(db,
+            transform: (request, entity, row) =>
+            {
+                entity.LocId = row.BusinessKey;
+                entity.LocAudType = row.AudType;
+                return entity;
+            });
+
+        var rows = new List<GenerationRowContext> { Row(1m, "I"), Row(2m, "U"), Row(3m, "D") };
+        var result = contentGenerator.Generate(
+            new CreateGenerationRequestDto { Scenario = "Delta" },
+            new GenerationContext(rows),
+            seed: 123);
+
+        Assert.Equal([1m, 2m, 3m], result.Select(r => Convert.ToDecimal(r["loc_id"])));
+        Assert.Equal(["I", "U", "D"], result.Select(r => r["loc_aud_type"] as string));
     }
 
     [Fact]
@@ -128,13 +154,10 @@ public class ContentGeneratorTests
                 (_, _, rows) => renderedRows = rows)
             .Returns("content");
 
+        // Keys are allocated by the orchestrator and arrive via the context; the scenario must not allocate.
         var keys = new[] { 100m, 101m };
-        var businessKeysAllocator = new Mock<IBusinessKeysAllocator>();
-        businessKeysAllocator
-            .Setup(allocator => allocator.AllocateAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(keys);
         var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
-        var scenario = new CtLocationBulkScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
+        var scenario = new CtLocationBulkScenario(db, fileNameGenerator.Object, fileAssembler.Object);
         var result = await scenario.ExecuteAsync(
             new CreateGenerationRequestDto
             {
@@ -161,15 +184,30 @@ public class ContentGeneratorTests
         Assert.Contains("loc_id", keysResult);
         Assert.Equal(keys[0], Convert.ToDecimal(row1["loc_id"]));
 
-        businessKeysAllocator.Verify(
-            allocator => allocator.AllocateAsync(2, It.IsAny<CancellationToken>()),
-            Times.Once);
+        Assert.Equal(keys, result.BusinessKeys);
+        Assert.Equal(keys, result.InsertedBusinessKeys!);
     }
 
     [Fact]
-    public async Task CtLocationUpdateScenario_RendersConfiguredColumnsInCorrectOrder()
+    public async Task CtLocationBulkScenario_RowWithUpdateOrDeleteAudType_Throws()
     {
-        using var db = CreateDbContext("CtLocationUpdateScenario_RendersConfiguredColumnsInCorrectOrder");
+        using var db = CreateDbContext("CtLocationBulkScenario_RowWithUpdateOrDeleteAudType_Throws");
+
+        var scenario = new CtLocationBulkScenario(
+            db,
+            new Mock<IFileNameGenerator>().Object,
+            new Mock<IFileAssembler>().Object);
+
+        await Assert.ThrowsAsync<GenerationValidationException>(() => scenario.ExecuteAsync(
+            new CreateGenerationRequestDto { Scenario = scenario.Name, RowCount = 2, BatchId = 1 },
+            new GenerationContext([Row(100m, "I"), Row(5m, "U")]),
+            TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task CtLocationDailyDeltaScenario_RendersConfiguredColumnsInCorrectOrder()
+    {
+        using var db = CreateDbContext("CtLocationDailyDeltaScenario_RendersConfiguredColumnsInCorrectOrder");
 
         var fileNameGenerator = new Mock<IFileNameGenerator>();
         fileNameGenerator
@@ -187,17 +225,16 @@ public class ContentGeneratorTests
                 (_, _, rows) => renderedRows = rows)
             .Returns("content");
 
-        var businessKeysAllocator = new Mock<IBusinessKeysAllocator>();
         var keys = new[] { 100m, 101m };
-        var rows = keys.Select(k => new GenerationRowContext(k, new Dictionary<string, decimal>())).ToList();
-        var scenario = new CtLocationUpdateScenario(db, fileNameGenerator.Object, fileAssembler.Object, businessKeysAllocator.Object);
+        var rows = keys.Select(k => Row(k, "U")).ToList();
+        var scenario = new CtLocationDailyDeltaScenario(db, fileNameGenerator.Object, fileAssembler.Object);
         var result = await scenario.ExecuteAsync(
             new CreateGenerationRequestDto
             {
                 Scenario = scenario.Name,
-                BusinessKeys = keys
+                BatchId = 3
             },
-             new GenerationContext(rows),
+            new GenerationContext(rows),
             TestContext.Current.CancellationToken);
 
         Assert.Equal("CTSM_CADS_PROD_BULK_00003_004_CT_LOCATION_2026-08-23-092214.CSV", result.FileName);
@@ -214,6 +251,72 @@ public class ContentGeneratorTests
         Assert.Contains("loc_aud_id", keysResult);
         Assert.Contains("loc_aud_type", keysResult);
         Assert.Equal(keys[0], Convert.ToDecimal(row1["loc_id"]));
+        Assert.Equal("U", row1["loc_aud_type"] as string);
+
+        // Update-only: nothing was inserted
+        Assert.Empty(result.InsertedBusinessKeys!);
+    }
+
+    [Fact]
+    public async Task CtLocationDailyDeltaScenario_MixedRows_WritesAuditTypeFromRowContext()
+    {
+        using var db = CreateDbContext("CtLocationDailyDeltaScenario_MixedRows_WritesAuditTypeFromRowContext");
+
+        var fileNameGenerator = new Mock<IFileNameGenerator>();
+        fileNameGenerator
+            .Setup(generator => generator.Create(It.IsAny<CreateFileNameCommand>()))
+            .Returns("CTSM_CADS_PROD_BULK_00003_004_CT_LOCATION_2026-08-23-092214.CSV");
+
+        IReadOnlyList<IReadOnlyDictionary<string, object?>>? renderedRows = null;
+        var fileAssembler = new Mock<IFileAssembler>();
+        fileAssembler
+            .Setup(assembler => assembler.Create(
+                It.IsAny<string>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<IReadOnlyList<IReadOnlyDictionary<string, object?>>>()))
+            .Callback<string, DateTime, IReadOnlyList<IReadOnlyDictionary<string, object?>>>(
+                (_, _, rows) => renderedRows = rows)
+            .Returns("content");
+
+        var scenario = new CtLocationDailyDeltaScenario(
+            db, fileNameGenerator.Object, fileAssembler.Object);
+
+        var rows = new List<GenerationRowContext> { Row(100m, "I"), Row(101m, "I"), Row(5m, "U"), Row(6m, "D") };
+        var result = await scenario.ExecuteAsync(
+            new CreateGenerationRequestDto { Scenario = scenario.Name, RowCount = 2, BatchId = 3 },
+            new GenerationContext(rows),
+            TestContext.Current.CancellationToken);
+
+        Assert.NotNull(renderedRows);
+        Assert.Equal(["I", "I", "U", "D"], renderedRows.Select(r => r["loc_aud_type"] as string));
+        Assert.Equal([100m, 101m, 5m, 6m], renderedRows.Select(r => Convert.ToDecimal(r["loc_id"])));
+
+        // Audit datetime must be ascending in file order
+        var auditTimes = renderedRows.Select(r => Convert.ToDateTime(r["loc_aud_datetime"])).ToList();
+        Assert.Equal(auditTimes.OrderBy(t => t), auditTimes);
+
+        // Audit ids must be unique
+        var auditIds = renderedRows.Select(r => Convert.ToInt64(r["loc_aud_id"])).ToList();
+        Assert.Equal(auditIds.Count, auditIds.Distinct().Count());
+
+        Assert.Equal([100m, 101m, 5m, 6m], result.BusinessKeys);
+        Assert.Equal([100m, 101m], result.InsertedBusinessKeys!);
+    }
+
+    [Fact]
+    public async Task CtLocationDailyDeltaScenario_NoRows_Throws()
+    {
+        using var db = CreateDbContext("CtLocationDailyDeltaScenario_NoRows_Throws");
+
+        var scenario = new CtLocationDailyDeltaScenario(
+            db,
+            new Mock<IFileNameGenerator>().Object,
+            new Mock<IFileAssembler>().Object);
+
+        await Assert.ThrowsAsync<GenerationValidationException>(() => scenario.ExecuteAsync(
+            new CreateGenerationRequestDto { Scenario = scenario.Name, BatchId = 3 },
+            new GenerationContext([]),
+            TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -262,16 +365,14 @@ public class ContentGeneratorTests
         var result1 = contentGenerator1.Generate(
             new CreateGenerationRequestDto
             {
-                Scenario = "Bulk",
-                BusinessKeys = keys
+                Scenario = "Bulk"
             },
             new GenerationContext(rows),
             seed: 123);
         var result2 = contentGenerator2.Generate(
             new CreateGenerationRequestDto
             {
-                Scenario = "Bulk",
-                BusinessKeys = keys
+                Scenario = "Bulk"
             },
             new GenerationContext(rows),
             seed: 123);
@@ -336,8 +437,7 @@ public class ContentGeneratorTests
         var result = contentCenerator.Generate(
             new CreateGenerationRequestDto
             {
-                Scenario = "Bulk",
-                BusinessKeys = keys
+                Scenario = "Bulk"
             },
             new GenerationContext(rows),
             seed: 123);
@@ -386,8 +486,7 @@ public class ContentGeneratorTests
         var result = contentCenerator.Generate(
             new CreateGenerationRequestDto
             {
-                Scenario = "Bulk",
-                BusinessKeys = keys
+                Scenario = "Bulk"
             },
             new GenerationContext(rows),
             seed: 456);

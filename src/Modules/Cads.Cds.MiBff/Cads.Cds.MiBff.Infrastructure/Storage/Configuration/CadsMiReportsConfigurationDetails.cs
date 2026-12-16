@@ -8,4 +8,9 @@ public record CadsMiReportsConfigurationDetails : StorageConfigurationDetailsWit
     /// How long presigned download URLs remain valid for.
     /// </summary>
     public int PresignedUrlExpiryMinutes { get; init; } = 15;
+
+    /// <summary>
+    /// Optional. Leave empty on real environments.
+    /// </summary>
+    public string? PublicServiceUrl { get; init; }
 }

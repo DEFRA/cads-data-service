@@ -63,8 +63,8 @@ public static class GenerationEndpointExtensions
             Scenario = request.Scenario,
             RowCount = request.RowCount,
             BatchId = request.BatchId,
-            BusinessKeys = request.BusinessKeys,
-            AudType = request.AudType,
+            UpdateBusinessKeys = request.UpdateBusinessKeys,
+            DeleteBusinessKeys = request.DeleteBusinessKeys
         };
 
         var result = await dispatcher.DispatchAsync(createGenerationRequestDto, cancellationToken);
@@ -85,17 +85,13 @@ public static class GenerationEndpointExtensions
             Scenario = request.Scenario,
             RowCount = request.RowCount,
             BatchId = request.BatchId,
-            BusinessKeys = request.BusinessKeys,
-            AudType = request.AudType,
             DependencyOverrides = request.DependencyOverrides?.ToDictionary(
                 kvp => kvp.Key,
                 kvp => new CreateGenerationRequestDto
                 {
                     Scenario = kvp.Value.Scenario,
                     RowCount = kvp.Value.RowCount,
-                    BatchId = kvp.Value.BatchId,
-                    BusinessKeys = kvp.Value.BusinessKeys,
-                    AudType = kvp.Value.AudType,
+                    BatchId = kvp.Value.BatchId
                 }
             )
         };
