@@ -135,8 +135,9 @@ public class ScenarioGenerationDispatcherTests
         Assert.Equal(expected, response.Results);
         mockScenarioOrchestrator.Verify(x => x.ExecuteAsync(
             It.Is<ScenarioDependencyDto>(d =>
-                d.Root.Children != null && d.Root.Children.Count == 1 &&
-                d.Root.Children[0].ParentKeyProperty == "LidLocId"),
+                d.Root.Children != null && d.Root.Children.Count == 2 &&
+                d.Root.Children[0].ParentKeyProperty == "LidLocId" &&
+               d.Root.Children[1].ParentKeyProperty == "LprLocId"),
             CancellationToken.None), Times.Once);
     }
 
