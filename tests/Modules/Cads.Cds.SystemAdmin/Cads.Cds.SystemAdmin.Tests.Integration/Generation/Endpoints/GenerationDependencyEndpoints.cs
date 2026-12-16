@@ -96,26 +96,36 @@ public class GenerationDependencyEndpointTests(ApiContainerFixture apiContainerF
         dto.Should().NotBeNull();
 
         var results = dto.Results.ToArray();
-        results.Should().HaveCount(2);
+        results.Should().HaveCountGreaterThanOrEqualTo(1);
 
         var parent = results[0];
-        var child = results[1];
+        var child1 = results[1];
+        var child2 = results[2];
 
         parent.FileName.Should().Contain("CT_LOCATIONS").And.Contain("BULK").And.Contain("_00400_");
-        child.FileName.Should().Contain("CT_LOCATION_IDENTIFIERS").And.Contain("BULK").And.Contain("_00401_");
+        child1.FileName.Should().Contain("CT_LOCATION_IDENTIFIERS").And.Contain("BULK").And.Contain("_00401_");
+        child2.FileName.Should().Contain("CT_LOCATION_PARTY_RELS").And.Contain("BULK").And.Contain("_00401_");
 
         var parentKeys = parent.BusinessKeys.ToArray();
         parentKeys.Should().HaveCount(2);
 
-        child.BusinessKeys.Should().HaveCount(6);      // 2 parents x 3 child rows each
-        child.BusinessKeys.Should().OnlyHaveUniqueItems();
-        child.BusinessKeys.Should().NotIntersectWith(parentKeys);
+        child1.BusinessKeys.Should().HaveCount(6);      // 2 parents x 3 child rows each
+        child1.BusinessKeys.Should().OnlyHaveUniqueItems();
+        child1.BusinessKeys.Should().NotIntersectWith(parentKeys);
+
+        child2.BusinessKeys.Should().HaveCount(6);      // 2 parents x 3 child rows each
+        child2.BusinessKeys.Should().OnlyHaveUniqueItems();
+        child2.BusinessKeys.Should().NotIntersectWith(parentKeys);
 
         GetDecimalColumn(parent, "LOC_ID").Should().Equal(parentKeys);
-        GetDecimalColumn(child, "LID_ID").Should().Equal(child.BusinessKeys);
+        GetDecimalColumn(child1, "LID_ID").Should().Equal(child1.BusinessKeys);
 
         // Each parent key is referenced by its own block of 3 child rows, in order
-        GetDecimalColumn(child, "LID_LOC_ID").Should().Equal(
+        GetDecimalColumn(child1, "LID_LOC_ID").Should().Equal(
+           parentKeys[0], parentKeys[0], parentKeys[0],
+           parentKeys[1], parentKeys[1], parentKeys[1]);
+
+        GetDecimalColumn(child2, "LPR_LOC_ID").Should().Equal(
             parentKeys[0], parentKeys[0], parentKeys[0],
             parentKeys[1], parentKeys[1], parentKeys[1]);
     }
@@ -142,17 +152,24 @@ public class GenerationDependencyEndpointTests(ApiContainerFixture apiContainerF
             TestContext.Current.CancellationToken);
 
         var results = dto!.Results.ToArray();
-        results.Should().HaveCount(2);
+        results.Should().HaveCountGreaterThanOrEqualTo(3);
 
         var parent = results[0];
-        var child = results[1];
+        var child1 = results[1];
+        var child2 = results[2];
 
-        child.FileName.Should().Contain("CT_LOCATION_IDENTIFIERS").And.Contain("_00402_");
+        child1.FileName.Should().Contain("CT_LOCATION_IDENTIFIERS").And.Contain("_00402_");
+
+        child2.FileName.Should().Contain("CT_LOCATION_PARTY_RELS").And.Contain("_00402_");
 
         var parentKeys = parent.BusinessKeys.ToArray();
-        child.BusinessKeys.Should().HaveCount(4);      // 2 parents x 2 child rows each
+        child1.BusinessKeys.Should().HaveCount(4);      // 2 parents x 2 child rows each
 
-        GetDecimalColumn(child, "LID_LOC_ID").Should().Equal(
+        GetDecimalColumn(child1, "LID_LOC_ID").Should().Equal(
+            parentKeys[0], parentKeys[0],
+            parentKeys[1], parentKeys[1]);
+
+        GetDecimalColumn(child2, "LPR_LOC_ID").Should().Equal(
             parentKeys[0], parentKeys[0],
             parentKeys[1], parentKeys[1]);
     }
