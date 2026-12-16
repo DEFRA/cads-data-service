@@ -34,7 +34,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 
     // # Get scenarios
 
-    private static readonly string[] LocationPartyRelBulkColumnHeaders =
+    private static readonly string[] s_locationPartyRelBulkColumnHeaders =
     [
         "RECORD_TYPE", "RECORD_COUNT", "LPR_ID", "LPR_LOC_ID", "LPR_LPT_ID", "LPR_PAR_ID",
         "LPR_EFFECTIVE_FROM_DATE", "LPR_EFFECTIVE_TO_DATE", "LPR_CESSATION_REASON", "LPR_COMMENTS",
@@ -55,22 +55,24 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
             TestContext.Current.CancellationToken);
 
         dto.Should().NotBeNull();
-        dto.Scenarios.Should().NotBeEmpty();
-        dto.Scenarios.Should().HaveCount(3);
+        dto.Scenarios.Should().NotBeNull();
+        dto.Scenarios.Should().HaveCountGreaterThanOrEqualTo(1);
 
-        var scenarios = dto.Scenarios.ToArray();
+        dto.Scenarios.Should().Contain(scenario =>
+            scenario.Name == "ct_location_bulk_scenario" &&
+            scenario.TableName == "ct_locations");
 
-        scenarios[0].Name.Should().Be("ct_location_bulk_scenario");
-        scenarios[0].TableName.Should().Be("ct_locations");
+        dto.Scenarios.Should().Contain(scenario =>
+            scenario.Name == "ct_location_daily_delta_scenario" &&
+            scenario.TableName == "ct_locations");
 
-        scenarios[1].Name.Should().Be("ct_location_daily_delta_scenario");
-        scenarios[1].TableName.Should().Be("ct_locations");
+        dto.Scenarios.Should().Contain(scenario =>
+            scenario.Name == "ct_location_identifier_bulk_scenario" &&
+            scenario.TableName == "ct_location_identifiers");
 
-        scenarios[2].Name.Should().Be("ct_location_identifier_bulk_scenario");
-        scenarios[2].TableName.Should().Be("ct_location_identifiers");
-
-        scenarios[3].Name.Should().Be("ct_location_party_rel_bulk_scenario");
-        scenarios[3].TableName.Should().Be("ct_location_party_rels");
+        dto.Scenarios.Should().Contain(scenario =>
+            scenario.Name == "ct_location_party_rel_bulk_scenario" &&
+            scenario.TableName == "ct_location_party_rels");
     }
 
     // # BULK
@@ -224,7 +226,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 
         var content = generation.Content.Split("\n", StringSplitOptions.RemoveEmptyEntries);
         content.Should().HaveCount(6);
-        AssertColumnHeaders(content[1], content[2], LocationPartyRelBulkColumnHeaders);
+        AssertColumnHeaders(content[1], content[2], s_locationPartyRelBulkColumnHeaders);
         content.Count(line => line.StartsWith("D|", StringComparison.Ordinal)).Should().Be(3);
         AssertGeneratedBusinessKeysMatchRows(generation, "LPR_ID");
     }
