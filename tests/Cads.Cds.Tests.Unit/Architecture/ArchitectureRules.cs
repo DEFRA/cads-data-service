@@ -6,21 +6,86 @@ namespace Cads.Cds.Tests.Unit.Architecture;
 /// <summary>
 /// Structural rules for the modular monolith, read from project files and source text.
 /// Each rule returns one stable key per violation. See architecture-review/SKILL.md.
+/// <para>
+/// A key identifies a breach so it can be listed in <see cref="KnownExceptions"/>. The format is
+/// "Project:Type" or "Project/path/File.cs" depending on the rule, and is stated on each constant.
+/// Test-support projects (names ending ".Testing.Support") are not scanned.
+/// </para>
 /// </summary>
 public static partial class ArchitectureRules
 {
+    /// <summary>
+    /// Checks: a project may only reference the projects its layer allows.
+    /// Core references only BuildingBlocks.Core. Application references its own Core, BuildingBlocks.Core,
+    /// BuildingBlocks.Application and ApiSurface. Infrastructure references its own Core and Application and any shared project.
+    /// The module web project may reference its own layers and any shared project. ApiSurface references nothing.
+    /// Key: "Project -> Reference".
+    /// Fix: remove the reference. Put the shared type in a shared project, or depend on an interface in Core
+    /// that the outer layer implements.
+    /// </summary>
     public const string ProjectReferences = "project-references";
+    /// <summary>
+    /// Checks: no using directive in an inner layer for an outer layer's namespace. Core must not use Application,
+    /// Infrastructure or ApiSurface namespaces. Application must not use Infrastructure namespaces.
+    /// Catches types that reach an outer layer through a transitive reference, which ProjectReferences cannot see.
+    /// Overlaps with ConventionTests.InnerLayerDependencies, which checks compiled types.
+    /// Key: "Project/path/File.cs".
+    /// Fix: move the code to the layer that owns it, or depend on an interface declared in the inner layer.
+    /// </summary>
     public const string InnerLayerUsings = "inner-layer-usings";
+    /// <summary>
+    /// Checks: files in a module's Controllers or Endpoints folders do not mention data access types
+    /// (a DbContext, IRepository, IAmazon clients or Npgsql types). Endpoints map HTTP to a command or query and nothing else.
+    /// Key: "Project/path/File.cs".
+    /// Fix: move the data access into a command or query handler in the Application layer and send it with MediatR.
+    /// </summary>
     public const string ThinEndpoints = "thin-endpoints";
+    /// <summary>
+    /// Checks: type names in a module are specific. A name is vague when it is one or two words ending in
+    /// Service, Manager, Helper, Factory, Processor, Client, Util or Utils (a leading "I" is ignored).
+    /// "S3ToPostgresCopyService" passes; "StorageService", "IStorageService" and "Helper" fail.
+    /// Key: "Project:TypeName".
+    /// Fix: rename the type to say what it does, for example by naming the source, the target and the action.
+    /// </summary>
     public const string ModuleTypeNames = "module-type-names";
+    /// <summary>
+    /// Checks: a module does not declare a type with the same name as a type in a shared BuildingBlocks project.
+    /// Extension classes are ignored, because every module has its own ServiceCollectionExtensions.
+    /// Key: "Project:TypeName".
+    /// Fix: use the shared type. If the module really needs its own, rename it so it is clearly module-specific.
+    /// If both are the same, move one copy into the shared project.
+    /// </summary>
     public const string SharedNameClashes = "shared-name-clashes";
+    /// <summary>
+    /// Checks: models do not live with services. A type ending in Dto, Model, Request, Response, Result, Options
+    /// or Settings must not sit in a Services folder or in the same file as a type ending in Service.
+    /// Key: "Project/path/File.cs".
+    /// Fix: move the model to its own file in a models or DTO folder.
+    /// </summary>
     public const string ModelsInServices = "models-in-services";
+    /// <summary>
+    /// Checks: a module does not write its own EF configuration (IEntityTypeConfiguration) for an entity that lives in
+    /// BuildingBlocks.Core.Domain. Shared entities are mapped once, in shared Infrastructure.
+    /// Key: "Project:EntityName".
+    /// Fix: delete the module's configuration and use the shared one. See docs/solution-structure/shared-and-module-db.md.
+    /// </summary>
     public const string SharedEntityConfiguration = "shared-entity-configuration";
+    /// <summary>
+    /// Checks: a DbContext declared in a module sits in that module's Infrastructure project, not in Core, Application or the web project.
+    /// Key: "Project:TypeName".
+    /// Fix: move the DbContext into the module's Infrastructure project.
+    /// </summary>
     public const string DbContextLocation = "dbcontext-location";
+    /// <summary>
+    /// Checks: no folder is named "Persistance". The correct spelling is "Persistence".
+    /// Key: "Project:Persistance".
+    /// Fix: rename the folder and update the namespaces that use it.
+    /// </summary>
     public const string FolderSpelling = "folder-spelling";
 
     private const string Prefix = "Cads.Cds.";
 
+    // Walks up from the test output folder until it finds the solution file.
     public static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
@@ -34,6 +99,8 @@ public static partial class ArchitectureRules
             ?? throw new InvalidOperationException("Could not find Cads.Cds.sln above the test output folder.");
     }
 
+    // Reads every project under src once, runs all rules and returns the sorted violation keys for each rule.
+    // Add new rules to the dictionary below.
     public static IReadOnlyDictionary<string, IReadOnlyList<string>> FindViolations(string repositoryRoot)
     {
         var sourceRoot = Path.Combine(repositoryRoot, "src");
@@ -77,6 +144,7 @@ public static partial class ArchitectureRules
         }
     }
 
+    // Rule: project-references. Compares each .csproj ProjectReference with the allowed list in IsAllowed.
     private static IEnumerable<string> CheckProjectReferences(List<Project> projects)
     {
         foreach (var project in projects.Where(p => p.Name != "Cads.Cds"))
@@ -93,6 +161,7 @@ public static partial class ArchitectureRules
         }
     }
 
+    // The allowed reference table, by layer (the last part of the project name: Core, Application, Infrastructure or the web project).
     private static bool IsAllowed(Project project, string reference)
     {
         const string sharedCore = Prefix + "BuildingBlocks.Core";
@@ -119,7 +188,7 @@ public static partial class ArchitectureRules
         };
     }
 
-    // Catches types that reach an inner layer through a transitive reference.
+    // Rule: inner-layer-usings. Catches types that reach an outer layer through a transitive reference.
     private static IEnumerable<string> CheckInnerLayerUsings(List<SourceFile> files)
     {
         foreach (var file in files)
@@ -138,12 +207,14 @@ public static partial class ArchitectureRules
         }
     }
 
+    // Rule: thin-endpoints. Only module files in Controllers or Endpoints folders are checked.
     private static IEnumerable<string> CheckThinEndpoints(List<SourceFile> files) =>
         files.Where(file => file.Project.Module is not null
                 && (file.IsIn("Controllers") || file.IsIn("Endpoints"))
                 && DataAccessType().IsMatch(file.Text))
             .Select(file => file.Key);
 
+    // Rule: module-type-names. Applies to module projects only; shared projects are not checked.
     private static IEnumerable<string> CheckModuleTypeNames(List<SourceFile> files) =>
         from file in files
         where file.Project.Module is not null
@@ -160,6 +231,7 @@ public static partial class ArchitectureRules
         return words.Count is 1 or 2 && GenericSuffix().IsMatch(words[^1]);
     }
 
+    // Rule: shared-name-clashes. Compares module type names with every type declared in a BuildingBlocks project.
     private static IEnumerable<string> CheckSharedNameClashes(List<SourceFile> files)
     {
         var shared = files.Where(file => file.Project.IsBuildingBlock)
@@ -173,6 +245,7 @@ public static partial class ArchitectureRules
                select $"{file.Project.Name}:{name}";
     }
 
+    // Rule: models-in-services. A file is flagged if it holds a model type and is in a Services folder or also declares a Service.
     private static IEnumerable<string> CheckModelsInServices(List<SourceFile> files)
     {
         foreach (var file in files)
@@ -188,6 +261,7 @@ public static partial class ArchitectureRules
         }
     }
 
+    // Rule: shared-entity-configuration. Shared entities are the types declared under BuildingBlocks.Core/Domain.
     private static IEnumerable<string> CheckSharedEntityConfiguration(List<SourceFile> files)
     {
         var sharedEntities = files.Where(file => file.Project.Name == Prefix + "BuildingBlocks.Core" && file.IsIn("Domain"))
@@ -202,6 +276,7 @@ public static partial class ArchitectureRules
                select $"{file.Project.Name}:{entity}";
     }
 
+    // Rule: dbcontext-location. Any module type ending in DbContext outside an Infrastructure project is flagged.
     private static IEnumerable<string> CheckDbContextLocation(List<SourceFile> files) =>
         from file in files
         where file.Project.Module is not null && file.Project.Layer != "Infrastructure"
@@ -209,10 +284,12 @@ public static partial class ArchitectureRules
         where name.EndsWith("DbContext", StringComparison.Ordinal)
         select $"{file.Project.Name}:{name}";
 
+    // Rule: folder-spelling. Flags files under a folder called Persistance (one key per project).
     private static IEnumerable<string> CheckFolderSpelling(List<SourceFile> files) =>
         files.Where(file => file.IsIn("Persistance"))
             .Select(file => $"{file.Project.Name}:Persistance");
 
+    // Finds class, interface, record and struct declarations by text, so no compiled code is needed.
     private static IEnumerable<string> DeclaredTypes(SourceFile file) =>
         TypeDeclaration().Matches(file.Text).Select(match => match.Groups["name"].Value);
 

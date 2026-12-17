@@ -11,16 +11,53 @@ namespace Cads.Cds.Tests.Unit.Architecture;
 
 /// <summary>
 /// Rules that need compiled types. Current violations are listed in <see cref="KnownExceptions"/>.
+/// <para>
+/// These tests load every Cads.Cds assembly in the test output folder (test and test-support assemblies are skipped)
+/// and inspect the types with reflection and NetArchTest. A failure lists full type names.
+/// </para>
+/// <para>
+/// If a test says a new type breaks a rule, fix the type; the fix for each rule is given on its constant below and in
+/// <see cref="KnownExceptions"/>. If it says an entry is fixed, delete that entry from <see cref="KnownExceptions"/>.
+/// </para>
 /// </summary>
 public class ConventionTests
 {
+    /// <summary>
+    /// Checks: Core assemblies do not depend on any Application or Infrastructure assembly or on ApiSurface, and
+    /// Application assemblies do not depend on any Infrastructure assembly. Inner layers define interfaces; outer layers implement them.
+    /// Fix: move the type, or depend on an interface declared in the inner layer.
+    /// </summary>
     public const string InnerLayerDependencies = "inner-layer-dependencies";
+    /// <summary>
+    /// Checks: every class that implements IBusinessRule has a name ending in "Rule".
+    /// Fix: rename the class, for example MarkFailed becomes MarkFailedRule.
+    /// </summary>
     public const string BusinessRuleNames = "business-rule-names";
+    /// <summary>
+    /// Checks: every class that implements IQuery has a name ending in "Query".
+    /// Fix: rename the query and its handler.
+    /// </summary>
     public const string QueryNames = "query-names";
+    /// <summary>
+    /// Checks: handlers use the shared command and query abstractions, not MediatR IRequestHandler directly,
+    /// so logging, tracking and error handling apply to every request.
+    /// Fix: implement ICommandHandler, ITrackedCommandHandler or IQueryHandler, or derive from a shared query handler base class.
+    /// </summary>
     public const string DirectRequestHandlers = "direct-request-handlers";
+    /// <summary>
+    /// Checks: commands, queries and the shared base classes they inherit (such as PagedQuery) have no public setters.
+    /// An init setter is allowed.
+    /// Fix: use init or constructor parameters.
+    /// </summary>
     public const string MutableRequests = "mutable-requests";
+    /// <summary>
+    /// Checks: classes in BuildingBlocks.Core.Domain have no public setters. State changes go through methods that apply the business rules.
+    /// An init setter is allowed.
+    /// Fix: make the setter private and add a method for the change.
+    /// </summary>
     public const string MutableDomainTypes = "mutable-domain-types";
 
+    // Production assemblies only: names starting Cads.Cds, minus test and test-support assemblies.
     private static readonly IReadOnlyList<Assembly> s_assemblies =
     [
         .. Directory.EnumerateFiles(AppContext.BaseDirectory, "Cads.Cds*.dll")
@@ -30,12 +67,14 @@ public class ConventionTests
             .Select(name => Assembly.Load(name))
     ];
 
+    // Concrete classes only, so interfaces and abstract base types are not judged by these rules.
     private static readonly IReadOnlyList<Type> s_concreteTypes =
     [
         .. s_assemblies.SelectMany(assembly => assembly.GetTypes())
             .Where(type => type.IsClass && !type.IsAbstract)
     ];
 
+    // Rule: inner-layer-dependencies. Uses NetArchTest to look for dependencies between assemblies.
     [Fact]
     public void GivenCoreAndApplicationLayers_ThenTheyDoNotDependOnOuterLayers()
     {
@@ -51,6 +90,7 @@ public class ConventionTests
         AssertMatchesKnown(InnerLayerDependencies, failing);
     }
 
+    // Rule: business-rule-names.
     [Fact]
     public void GivenABusinessRule_ThenItsNameEndsWithRule()
     {
@@ -62,6 +102,7 @@ public class ConventionTests
         AssertMatchesKnown(BusinessRuleNames, result.FailingTypeNames ?? []);
     }
 
+    // Names commands consistently. There are no known exceptions, so any failure is a new breach: rename the command.
     [Fact]
     public void GivenACommand_ThenItsNameEndsWithCommand()
     {
@@ -72,6 +113,7 @@ public class ConventionTests
             .Should().BeEmpty();
     }
 
+    // Rule: query-names.
     [Fact]
     public void GivenAQuery_ThenItsNameEndsWithQuery()
     {
@@ -83,6 +125,7 @@ public class ConventionTests
             .Select(FullName));
     }
 
+    // Rule: direct-request-handlers.
     [Fact]
     public void GivenAMediatRHandler_ThenItUsesTheCommandOrQueryAbstractions()
     {
@@ -92,6 +135,7 @@ public class ConventionTests
         AssertMatchesKnown(DirectRequestHandlers, handlers.Where(type => !UsesSharedAbstraction(type)).Select(FullName));
     }
 
+    // Rule: mutable-requests.
     [Fact]
     public void GivenACommandOrQuery_ThenItHasNoPublicSetters()
     {
@@ -103,6 +147,7 @@ public class ConventionTests
         AssertMatchesKnown(MutableRequests, withBases.Where(HasPublicSetter).Select(FullName));
     }
 
+    // Rule: mutable-domain-types.
     [Fact]
     public void GivenASharedDomainType_ThenItHasNoPublicSetters()
     {
@@ -168,6 +213,8 @@ public class ConventionTests
 
     private static string FullName(Type type) => type.FullName!.Split('`')[0];
 
+    // Compares in both directions: a failing type missing from KnownExceptions is a new breach (fix the code),
+    // and a listed type that no longer fails is a fixed breach (delete the entry).
     private static void AssertMatchesKnown(string rule, IEnumerable<string> failing)
     {
         var found = failing.Select(name => name.Split('`')[0]).Distinct().Order(StringComparer.Ordinal).ToList();
