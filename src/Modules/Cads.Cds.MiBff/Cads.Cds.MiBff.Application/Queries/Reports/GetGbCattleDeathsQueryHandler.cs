@@ -12,8 +12,8 @@ public class GetGbCattleDeathsQueryHandler(IMiDeathSummaryRepository deathSummar
 
     public async Task<FileReportResult> Handle(GetGbCattleDeathsQuery query, CancellationToken cancellationToken)
     {
-        var fromDate = new DateOnly(query.Year, 1, 1);
-        var toDate = fromDate.AddYears(1);
+        var fromDate = query.StartDate;
+        var toDate = query.EndDate;
 
         var data = await deathSummaryRepository.GetDeathSummaryAsync(fromDate, toDate, cancellationToken);
 

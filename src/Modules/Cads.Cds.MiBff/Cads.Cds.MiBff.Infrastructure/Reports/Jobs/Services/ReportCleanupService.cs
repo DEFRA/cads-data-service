@@ -1,4 +1,3 @@
-using Cads.Cds.MiBff.Application.Reports.Jobs;
 using Cads.Cds.MiBff.Application.Reports.Storage;
 using Cads.Cds.MiBff.Core.Domain.Entities;
 using Cads.Cds.MiBff.Core.Domain.Repositories;
@@ -30,21 +29,15 @@ public class ReportCleanupService(
         }
     }
 
-    private static async Task DeleteInternalQueryData(IServiceProvider services, MiReportJob job,
+    private static async Task DeleteJsonReport(IServiceProvider services, MiReportJob job,
         CancellationToken cancellationToken)
     {
         var fileStore = services.GetRequiredService<IReportFileStore>();
-        var key = job.S3Key;
-        if (key is null)
-        {
-            var reportJobQueryBuilder = services.GetRequiredService<IReportJobQueryBuilder>();
-            var reportJobType = reportJobQueryBuilder.Build(job).GetType();
-            key = ReportStorageKeys.For(reportJobType, job.ReportJobId);
-        }
+        var key = job.S3Key ?? ReportStorageKeys.Json(job.ReportKey, job.ReportJobId);
         await fileStore.DeleteAsync(key, cancellationToken);
     }
 
-    private static async Task DeleteExternalXlsx(IServiceProvider services, MiReportJob job,
+    private static async Task DeleteXlsxReport(IServiceProvider services, MiReportJob job,
         CancellationToken cancellationToken)
     {
         var publisher = services.GetRequiredService<ICadsMiReportPublisher>();
@@ -67,11 +60,11 @@ public class ReportCleanupService(
             await using var scope = scopeFactory.CreateAsyncScope();
             var services = scope.ServiceProvider;
 
-            stage = "deleting internal query data";
-            await DeleteInternalQueryData(services, job, cancellationToken);
+            stage = "deleting JSON report";
+            await DeleteJsonReport(services, job, cancellationToken);
 
-            stage = "deleting external XLSX";
-            await DeleteExternalXlsx(services, job, cancellationToken);
+            stage = "deleting XLSX report";
+            await DeleteXlsxReport(services, job, cancellationToken);
 
             stage = "marking the job expired";
             await MarkJobAsExpired(services, job, cancellationToken);

@@ -135,8 +135,66 @@ public class ScenarioGenerationDispatcherTests
         Assert.Equal(expected, response.Results);
         mockScenarioOrchestrator.Verify(x => x.ExecuteAsync(
             It.Is<ScenarioDependencyDto>(d =>
-                d.Root.Children != null && d.Root.Children.Count == 1 &&
-                d.Root.Children[0].ParentKeyProperty == "LidLocId"),
+                d.Root.Children != null && d.Root.Children.Count == 3 &&
+                d.Root.Children[0].ParentKeyProperty == "LidLocId" &&
+                d.Root.Children[1].ParentKeyProperty == "LprLocId" &&
+                d.Root.Children[2].ParentKeyProperty == "LlrLocIdParent"),
+            CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_UpdateAndDeleteKeys_ArePassedToTheRootNode()
+    {
+        var mockScenario = ScenarioMock("TestScenario");
+        var mockScenarioOrchestrator = new Mock<IScenarioOrchestrator>();
+        mockScenarioOrchestrator
+            .Setup(x => x.ExecuteAsync(It.IsAny<ScenarioDependencyDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Response("TestScenario.csv", [1m])]);
+        var dispatcher = new ScenarioGenerationDispatcher([mockScenario.Object], mockScenarioOrchestrator.Object);
+
+        await dispatcher.DispatchAsync(
+            new CreateGenerationRequestDto
+            {
+                Scenario = "TestScenario",
+                RowCount = 2,
+                BatchId = 5,
+                UpdateBusinessKeys = [10m, 11m],
+                DeleteBusinessKeys = [12m]
+            },
+            CancellationToken.None);
+
+        mockScenarioOrchestrator.Verify(x => x.ExecuteAsync(
+            It.Is<ScenarioDependencyDto>(d =>
+                d.Root.RowCount == 2 &&
+                d.Root.UpdateBusinessKeys != null && d.Root.UpdateBusinessKeys.SequenceEqual(new[] { 10m, 11m }) &&
+                d.Root.DeleteBusinessKeys != null && d.Root.DeleteBusinessKeys.SequenceEqual(new[] { 12m })),
+            CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
+    public async Task DispatchAsync_UpdateOnlyRequest_LeavesRowCountNullOnTheRootNode()
+    {
+        var mockScenario = ScenarioMock("TestScenario");
+        var mockScenarioOrchestrator = new Mock<IScenarioOrchestrator>();
+        mockScenarioOrchestrator
+            .Setup(x => x.ExecuteAsync(It.IsAny<ScenarioDependencyDto>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([Response("TestScenario.csv", [10m])]);
+        var dispatcher = new ScenarioGenerationDispatcher([mockScenario.Object], mockScenarioOrchestrator.Object);
+
+        await dispatcher.DispatchAsync(
+            new CreateGenerationRequestDto
+            {
+                Scenario = "TestScenario",
+                BatchId = 5,
+                UpdateBusinessKeys = [10m]
+            },
+            CancellationToken.None);
+
+        mockScenarioOrchestrator.Verify(x => x.ExecuteAsync(
+            It.Is<ScenarioDependencyDto>(d =>
+                d.Root.RowCount == null &&
+                d.Root.UpdateBusinessKeys != null && d.Root.UpdateBusinessKeys.SequenceEqual(new[] { 10m }) &&
+                d.Root.DeleteBusinessKeys == null),
             CancellationToken.None), Times.Once);
     }
 

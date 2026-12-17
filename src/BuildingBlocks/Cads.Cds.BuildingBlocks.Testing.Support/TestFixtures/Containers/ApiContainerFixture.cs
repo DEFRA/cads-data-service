@@ -57,7 +57,6 @@ public class ApiContainerFixture : IAsyncLifetime
           .WithEnvironment("Kestrel__Certificates__Default__Password", "testpassword")
           .WithEnvironment("AWS__ServiceURL", LocalStackFixture.NetworkServiceUrl)
           .WithEnvironment("Modules__Ingester__Storage__CadsIngester__BucketName", LocalStackFixture.CadsInternalBucketName)
-          .WithEnvironment("Modules__MiBff__Storage__CadsInternal__BucketName", LocalStackFixture.CadsInternalBucketName)
           .WithEnvironment("Modules__MiBff__Storage__CadsMiReports__BucketName", LocalStackFixture.CadsMiReportsBucketName)
           .WithEnvironment("Modules__MiBff__Storage__CadsMiReports__AccessKeySecretName", "MIREPORT_S3_ACCESS_KEY")
           .WithEnvironment("Modules__MiBff__Storage__CadsMiReports__SecretKeySecretName", "MIREPORT_S3_ACCESS_SECRET")

@@ -17,7 +17,7 @@ namespace Cads.Cds.SystemAdmin.Infrastructure.Generation;
 
 public static class LocalDevelopmentSeedDataGenerator
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    private static readonly JsonSerializerOptions s_jsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true
@@ -104,7 +104,7 @@ public static class LocalDevelopmentSeedDataGenerator
 
             var seedFile = new DbContextSeedFile(dbContext.GetType().Name, seed, DateTime.UtcNow, tableSeeds);
             var filePath = Path.Combine(outputDirectory, $"{dbContext.GetType().Name}.seed.json");
-            await File.WriteAllTextAsync(filePath, JsonSerializer.Serialize(seedFile, JsonOptions), cancellationToken);
+            await File.WriteAllTextAsync(filePath, JsonSerializer.Serialize(seedFile, s_jsonOptions), cancellationToken);
             outputFiles.Add(filePath);
         }
 
@@ -494,7 +494,7 @@ public static class LocalDevelopmentSeedDataGenerator
         var request = new CreateGenerationRequestDto
         {
             Scenario = "local-development-seed",
-            BusinessKeys = keys
+            UpdateBusinessKeys = keys
         };
         var generator = new ContentGenerator<TEntity>(dbContext, columnDefinitions: columns);
 

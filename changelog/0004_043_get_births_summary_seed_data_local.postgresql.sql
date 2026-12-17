@@ -1,6 +1,17 @@
 -- liquibase formatted sql
 
--- changeset andy:seed-births-by-date context:local
+-- changeset andy:0004-043-get-births-summary-seed-data-local-01 context:local
+--
+-- ## Test Data Range
+-- The reserved range for seeded data keys is 800000001 to 800000099.
+-- The reserved range for generated test file data keys is 900000000 to 999999999.
+--
+-- Key plan for the tables this file shares with other seed files:
+--   ct_locations : 800000021 to 800000035 (this file's block)
+-- Single-owner tables keep their own keys:
+--   ct_valid_applications : 800000001
+--   ct_registered_animals : 820000000 + (group_id * 1000) + birth_number (bulk seed, outside the 99-key block)
+
 INSERT INTO cts.ct_locations (
     loc_id,
     loc_cty_id,
@@ -10,22 +21,10 @@ INSERT INTO cts.ct_locations (
     loc_current_modified_date,
     loc_version,
     row_number
-) VALUES
-      (910000001, 45, '2024-01-01', '1', 'seed', '2026-04-23', 1, 1),
-      (910000002, 55, '2024-01-01', '1', 'seed', '2026-04-23', 1, 2),
-      (910000003, 6, '2024-01-01', '1', 'seed', '2026-04-23', 1, 3),
-      (910000004, 46, '2024-01-01', '1', 'seed', '2026-04-23', 1, 4),
-      (910000005, 55, '2024-01-01', '1', 'seed', '2026-04-23', 1, 5),
-      (910000006, 66, '2024-01-01', '1', 'seed', '2026-04-23', 1, 6),
-      (910000007, 7, '2024-01-01', '1', 'seed', '2026-04-23', 1, 7),
-      (910000008, 23, '2024-01-01', '1', 'seed', '2026-04-23', 1, 8),
-      (910000009, 16, '2024-01-01', '1', 'seed', '2026-04-23', 1, 9),
-      (910000010, 11, '2024-01-01', '1', 'seed', '2026-04-23', 1, 10),
-      (910000011, 38, '2024-01-01', '1', 'seed', '2026-04-23', 1, 11),
-      (910000012, 6, '2024-01-01', '1', 'seed', '2026-04-23', 1, 12),
-      (910000013, 84, '2024-01-01', '1', 'seed', '2026-04-23', 1, 13),
-      (910000014, 86, '2024-01-01', '1', 'seed', '2026-04-23', 1, 14),
-      (910000015, 19, '2024-01-01', '1', 'seed', '2026-04-23', 1, 15);
+)
+SELECT 800000020 + n, cty, DATE '2024-01-01', '1', 'seed', DATE '2026-04-23', 1, n
+FROM (VALUES (1,45),(2,55),(3,6),(4,46),(5,55),(6,66),(7,7),(8,23),
+             (9,16),(10,11),(11,38),(12,6),(13,84),(14,86),(15,19)) AS v(n, cty);
 
 INSERT INTO cts.ct_valid_applications (
     vap_id,
@@ -38,7 +37,7 @@ INSERT INTO cts.ct_valid_applications (
     vap_version,
     row_number
 ) VALUES (
-             900000001,
+             800000001,
              '1',
              'seed',
              '2026-04-23',
@@ -88,7 +87,7 @@ INSERT INTO cts.ct_registered_animals (
     row_number
 )
 SELECT
-    920000000 + (group_id * 1000) + generated_birth.birth_number,
+    820000000 + (group_id * 1000) + generated_birth.birth_number,
     'seed',
     '1',
     '2026-04-23',
@@ -97,9 +96,13 @@ SELECT
     sex,
     birth_date,
     20,
-    910000000 + group_id,
-    900000001,
+    800000020 + group_id,
+    800000001,
     1,
     (group_id * 1000) + generated_birth.birth_number
 FROM template_WL1131_Cattle_Registrations
          CROSS JOIN LATERAL generate_series(1, number_of_births) AS generated_birth(birth_number);
+
+-- rollback DELETE FROM cts.ct_registered_animals WHERE ran_id BETWEEN 820001001 AND 820015999;
+-- rollback DELETE FROM cts.ct_valid_applications WHERE vap_id = 800000001;
+-- rollback DELETE FROM cts.ct_locations WHERE loc_id BETWEEN 800000021 AND 800000035;

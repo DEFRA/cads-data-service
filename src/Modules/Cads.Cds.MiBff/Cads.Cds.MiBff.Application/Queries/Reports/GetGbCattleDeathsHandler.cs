@@ -11,7 +11,8 @@ public class GetGbCattleDeathsHandler : ReportHandlerBase<GetGbCattleDeathsReque
     {
         return new GetGbCattleDeathsQuery(
             request.ReportKey,
-            request.Year
+            request.StartDate,
+            request.EndDate
         );
     }
 }

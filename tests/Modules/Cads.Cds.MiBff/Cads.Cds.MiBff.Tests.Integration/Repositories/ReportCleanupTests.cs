@@ -1,6 +1,5 @@
 using Amazon.S3;
 using Amazon.S3.Model;
-using Cads.Cds.BuildingBlocks.Application.Encryption;
 using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Abstractions;
 using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Factories;
 using Cads.Cds.BuildingBlocks.Testing.Support.TestFixtures.Containers;
@@ -19,7 +18,6 @@ using Cads.Cds.MiBff.Tests.Integration.TestFixtures;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Moq;
 using System.Net;
 
 namespace Cads.Cds.MiBff.Tests.Integration.Repositories;
@@ -135,14 +133,12 @@ public class ReportCleanupTests(ReportCleanupFixture fixture)
     }
 
     [Fact]
-    public async Task Cleanup_WithRealPostgresAndS3_DeletesBothBucketsAndExpiresJobsIncludingMissingXlsx()
+    public async Task Cleanup_WithRealPostgresAndS3_DeletesJsonAndXlsxAndExpiresJobsIncludingMissingXlsx()
     {
         var withXlsx = await SeedAsync();
         var withoutXlsx = await SeedAsync();
         var s3 = fixture.LocalStack.S3Client;
         var s3Factory = new S3ClientFactory();
-        s3Factory.RegisterMockClient<MiBffInternalStorageClient>(
-            LocalStackFixture.CadsInternalBucketName, false, s3);
         s3Factory.RegisterMockClient<CadsMiReportStorageClient>(
             LocalStackFixture.CadsMiReportsBucketName, false, s3);
         var config = new MiBffStorageConfiguration
@@ -160,7 +156,6 @@ public class ReportCleanupTests(ReportCleanupFixture fixture)
         services.AddScoped<IMiReportJobRepository, MiReportJobRepository>();
         services.AddSingleton<IS3ClientFactory>(s3Factory);
         services.AddSingleton(config);
-        services.AddSingleton(Mock.Of<IFileEncryptor>());
         services.AddTransient<IReportFileStore, S3ReportFileStore>();
         services.AddTransient<ICadsMiReportPublisher, CadsMiReportPublisher>();
         services.AddSingleton<ReportCleanupService>();
@@ -170,7 +165,7 @@ public class ReportCleanupTests(ReportCleanupFixture fixture)
         {
             await s3.PutObjectAsync(new PutObjectRequest
             {
-                BucketName = LocalStackFixture.CadsInternalBucketName,
+                BucketName = LocalStackFixture.CadsMiReportsBucketName,
                 Key = job.S3Key,
                 ContentBody = "stored query data"
             }, CancellationToken);
@@ -187,9 +182,9 @@ public class ReportCleanupTests(ReportCleanupFixture fixture)
         statuses.Should().HaveCount(2).And.AllBe(ReportJobStatus.Expired);
         foreach (var job in new[] { withXlsx, withoutXlsx })
         {
-            await AssertMissingAsync(LocalStackFixture.CadsInternalBucketName, job.S3Key!);
+            await AssertMissingAsync(LocalStackFixture.CadsMiReportsBucketName, job.S3Key!);
             await AssertMissingAsync(LocalStackFixture.CadsMiReportsBucketName,
-                $"reports/{job.ReportKey}/{job.ReportJobId}/{job.ReportKey}.xlsx");
+                ReportStorageKeys.Xlsx(job.ReportKey, job.ReportJobId));
         }
     }
 
@@ -207,9 +202,9 @@ public class ReportCleanupTests(ReportCleanupFixture fixture)
             ReportJobId = id,
             ReportKey = "gb_cattle_deaths",
             ExternalSubject = "cleanup-integration-test",
-            RequestPayload = "{\"year\":2026}",
+            RequestPayload = "{\"startDate\":\"2024-01-01\",\"endDate\":\"2024-12-31\"}",
             Status = status,
-            S3Key = $"mibff-reports/gbcattledeaths/{id}",
+            S3Key = ReportStorageKeys.Json("gb_cattle_deaths", id),
             CreatedAt = DateTimeOffset.UtcNow.AddHours(-2),
             UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(-ageMinutes)
         };

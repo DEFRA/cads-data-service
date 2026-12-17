@@ -13,9 +13,9 @@ public sealed class CreateDependencyGenerationRequestValidator
             .NotEmpty()
             .WithMessage("Scenario is required.");
 
-        RuleFor(x => x)
-            .Must(r => (r.BusinessKeys is not null) ^ r.RowCount.HasValue)
-            .WithMessage("Exactly one of Business keys or Row count must be provided.");
+        RuleFor(x => x.RowCount)
+            .NotNull()
+            .WithMessage("Row count is required when generating dependencies.");
 
         RuleFor(x => x.RowCount)
             .GreaterThan(0)
@@ -26,9 +26,16 @@ public sealed class CreateDependencyGenerationRequestValidator
             .InclusiveBetween(CtsmFilenameGenerator.MinBatchId, CtsmFilenameGenerator.MaxBatchId)
             .WithMessage($"Batch ID must be between {CtsmFilenameGenerator.MinBatchId} and {CtsmFilenameGenerator.MaxBatchId}.");
 
-        RuleFor(x => x.BusinessKeys)
-            .NotEmpty()
-            .When(x => x.BusinessKeys is not null)
-            .WithMessage("Business keys are required.");
+        RuleFor(x => x.UpdateBusinessKeys)
+            .Null()
+            .WithMessage("Update business keys are not supported when generating dependencies.");
+
+        RuleFor(x => x.DeleteBusinessKeys)
+            .Null()
+            .WithMessage("Delete business keys are not supported when generating dependencies.");
+
+        RuleForEach(x => x.DependencyOverrides!)
+            .Must(o => o.Value.UpdateBusinessKeys is null && o.Value.DeleteBusinessKeys is null)
+            .WithMessage("Update and delete business keys are not supported in dependency overrides.");
     }
 }

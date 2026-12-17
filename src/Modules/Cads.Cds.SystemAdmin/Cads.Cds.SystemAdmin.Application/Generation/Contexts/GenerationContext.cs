@@ -2,7 +2,8 @@ namespace Cads.Cds.SystemAdmin.Application.Generation.Contexts;
 
 public sealed record GenerationRowContext(
     decimal BusinessKey,
-    IReadOnlyDictionary<string, decimal> ForeignKeys);
+    IReadOnlyDictionary<string, decimal> ForeignKeys,
+    string AudType = "I");
 
 public class GenerationContext
 {
