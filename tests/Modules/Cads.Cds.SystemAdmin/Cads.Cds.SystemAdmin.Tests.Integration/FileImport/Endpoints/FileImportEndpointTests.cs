@@ -7,7 +7,7 @@ using Cads.Cds.SystemAdmin.Testing.Support.ApiClients;
 using FluentAssertions;
 using System.Net;
 
-namespace Cads.Cds.SystemAdmin.Tests.Integration.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Integration.FileImport.Endpoints;
 
 [Collection("SystemAdminIntegration"), Trait("Dependence", "testcontainers")]
 public class FileImportEndpointTests(ApiContainerFixture apiContainerFixture)
@@ -523,7 +523,7 @@ public class FileImportEndpointTests(ApiContainerFixture apiContainerFixture)
 
         var index = 0;
 
-        foreach (var item in dto)
+        foreach (var item in dto.OrderBy(x => x.Id))
         {
             index++;
             item.GroupKey.Should().Be(testGroupKey);

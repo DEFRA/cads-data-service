@@ -8,7 +8,7 @@ using FluentAssertions;
 using Moq;
 using System.Net;
 
-namespace Cads.Cds.SystemAdmin.Tests.Component.Endpoints;
+namespace Cads.Cds.SystemAdmin.Tests.Component.SqsAdmin.Endpoints;
 
 public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassFixture<SystemAdminTestFixture>
 {
@@ -102,7 +102,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.GetMetricsAsync("unknown-queue", It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
 
         var response = await SqsAdminTestClient.GetMetricsAsync(_httpClient, "unknown-queue", TestContext.Current.CancellationToken);
 
@@ -160,7 +160,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.GetDlqMetricsAsync("unknown-queue", It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
 
         var response = await SqsAdminTestClient.GetDlqMetricsAsync(_httpClient, "unknown-queue", TestContext.Current.CancellationToken);
 
@@ -172,7 +172,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.GetDlqMetricsAsync("NoDlq", It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.UnprocessableException("Queue 'NoDlq' does not have a configured DLQ."));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.UnprocessableException("Queue 'NoDlq' does not have a configured DLQ."));
 
         var response = await SqsAdminTestClient.GetDlqMetricsAsync(_httpClient, "NoDlq", TestContext.Current.CancellationToken);
 
@@ -268,7 +268,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
             .Setup(x => x.PeekDlqMessagesAsync(
                 It.Is<PeekMessagesRequestDto>(r => r.Queue == "unknown-queue"),
                 It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
 
         var response = await SqsAdminTestClient.GetDlqMessagesAsync(_httpClient, "unknown-queue", maxMessages: null, TestContext.Current.CancellationToken);
 
@@ -282,7 +282,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
             .Setup(x => x.PeekDlqMessagesAsync(
                 It.Is<PeekMessagesRequestDto>(r => r.Queue == "NoDlq"),
                 It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.UnprocessableException("Queue 'NoDlq' does not have a configured DLQ."));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.UnprocessableException("Queue 'NoDlq' does not have a configured DLQ."));
 
         var response = await SqsAdminTestClient.GetDlqMessagesAsync(_httpClient, "NoDlq", maxMessages: null, TestContext.Current.CancellationToken);
 
@@ -378,7 +378,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
             .Setup(x => x.PeekMessagesAsync(
                 It.Is<PeekMessagesRequestDto>(r => r.Queue == "unknown-queue"),
                 It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
 
         var response = await SqsAdminTestClient.GetMessagesAsync(_httpClient, "unknown-queue", maxMessages: null, TestContext.Current.CancellationToken);
 
@@ -392,7 +392,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.ReplayDlqAsync(
-                It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqRequestDto>(r => r.Queue == "CadsCds" && r.BatchSize == 5),
+                It.Is<ReplayDlqRequestDto>(r => r.Queue == "CadsCds" && r.BatchSize == 5),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ReplayResultDto(4, 1, ["MessageId 'm1': boom"]));
 
@@ -427,7 +427,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.ReplayDlqAsync(
-                It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqRequestDto>(r => r.Queue == "CadsCds" && r.BatchSize == 0),
+                It.Is<ReplayDlqRequestDto>(r => r.Queue == "CadsCds" && r.BatchSize == 0),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ReplayResultDto(0, 0, []));
 
@@ -441,9 +441,9 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.ReplayDlqAsync(
-                It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqRequestDto>(r => r.Queue == "CadsCds"),
+                It.Is<ReplayDlqRequestDto>(r => r.Queue == "CadsCds"),
                 It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.UnprocessableException("Queue 'CadsCds' does not have a configured DLQ."));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.UnprocessableException("Queue 'CadsCds' does not have a configured DLQ."));
 
         var response = await SqsAdminTestClient.ReplayDlqAsync(_httpClient, "CadsCds", batchSize: 5, TestContext.Current.CancellationToken);
 
@@ -465,7 +465,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.ReplayDlqAsync(
-                It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqRequestDto>(r => r.Queue == "CadsCds" && r.BatchSize == 7),
+                It.Is<ReplayDlqRequestDto>(r => r.Queue == "CadsCds" && r.BatchSize == 7),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ReplayResultDto(7, 0, []));
 
@@ -474,7 +474,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         testFixture.Factory.SqsAdminServiceMock.Verify(x => x.ReplayDlqAsync(
-            It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqRequestDto>(r => r.Queue == "CadsCds" && r.BatchSize == 7),
+            It.Is<ReplayDlqRequestDto>(r => r.Queue == "CadsCds" && r.BatchSize == 7),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -485,7 +485,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.ReplayDlqMessageAsync(
-                It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqMessageRequestDto>(r => r.Queue == "CadsCds" && r.MessageId == "m-ok"),
+                It.Is<ReplayDlqMessageRequestDto>(r => r.Queue == "CadsCds" && r.MessageId == "m-ok"),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ReplayResultDto(1, 0, []));
 
@@ -507,9 +507,9 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.ReplayDlqMessageAsync(
-                It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqMessageRequestDto>(r => r.Queue == "CadsCds" && r.MessageId == "missing"),
+                It.Is<ReplayDlqMessageRequestDto>(r => r.Queue == "CadsCds" && r.MessageId == "missing"),
                 It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.NotFoundException("DLQ message", "missing"));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.NotFoundException("DLQ message", "missing"));
 
         var response = await SqsAdminTestClient.ReplayDlqMessageAsync(_httpClient, "CadsCds", "missing", TestContext.Current.CancellationToken);
 
@@ -521,9 +521,9 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.ReplayDlqMessageAsync(
-                It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqMessageRequestDto>(r => r.Queue == "unknown-queue"),
+                It.Is<ReplayDlqMessageRequestDto>(r => r.Queue == "unknown-queue"),
                 It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.NotFoundException("Queue", "unknown-queue"));
 
         var response = await SqsAdminTestClient.ReplayDlqMessageAsync(_httpClient, "unknown-queue", "m1", TestContext.Current.CancellationToken);
 
@@ -535,9 +535,9 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.ReplayDlqMessageAsync(
-                It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqMessageRequestDto>(r => r.Queue == "NoDlq"),
+                It.Is<ReplayDlqMessageRequestDto>(r => r.Queue == "NoDlq"),
                 It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new Cads.Cds.BuildingBlocks.Core.Exceptions.UnprocessableException("Queue 'NoDlq' does not have a configured DLQ."));
+            .ThrowsAsync(new BuildingBlocks.Core.Exceptions.UnprocessableException("Queue 'NoDlq' does not have a configured DLQ."));
 
         var response = await SqsAdminTestClient.ReplayDlqMessageAsync(_httpClient, "NoDlq", "m1", TestContext.Current.CancellationToken);
 
@@ -588,7 +588,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
     {
         testFixture.Factory.SqsAdminServiceMock
             .Setup(x => x.ReplayDlqMessageAsync(
-                It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqMessageRequestDto>(r => r.Queue == "CadsCds" && r.MessageId == "m-invoke-once"),
+                It.Is<ReplayDlqMessageRequestDto>(r => r.Queue == "CadsCds" && r.MessageId == "m-invoke-once"),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new ReplayResultDto(1, 0, []));
 
@@ -597,7 +597,7 @@ public class SqsAdminEndpointTests(SystemAdminTestFixture testFixture) : IClassF
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         testFixture.Factory.SqsAdminServiceMock.Verify(x => x.ReplayDlqMessageAsync(
-            It.Is<Cads.Cds.SystemAdmin.Core.DTOs.SqsAdmin.ReplayDlqMessageRequestDto>(r => r.Queue == "CadsCds" && r.MessageId == "m-invoke-once"),
+            It.Is<ReplayDlqMessageRequestDto>(r => r.Queue == "CadsCds" && r.MessageId == "m-invoke-once"),
             It.IsAny<CancellationToken>()), Times.Once);
     }
 }

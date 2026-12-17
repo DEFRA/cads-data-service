@@ -1,5 +1,6 @@
 using Cads.Cds.BuildingBlocks.Application.Imports.Domain.Enums;
 using Cads.Cds.BuildingBlocks.Application.Imports.Utilities;
+using Cads.Cds.SystemAdmin.Application.Generation.Commands;
 using Cads.Cds.SystemAdmin.Application.Generation.Contexts;
 using Cads.Cds.SystemAdmin.Application.Generation.Scenarios;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
@@ -22,8 +23,7 @@ public abstract class GenerationScenario<T>(string name,
     ImportActionType importActionType,
     DbContext dbContext,
     IFileNameGenerator fileNameGenerator,
-    IFileAssembler fileAssembler,
-    IBusinessKeysAllocator businessKeysAllocator) : IGenerationScenario
+    IFileAssembler fileAssembler) : IGenerationScenario
     where T : class, new()
 {
     public string Name { get; init; } = name;
@@ -51,22 +51,9 @@ public abstract class GenerationScenario<T>(string name,
         ArgumentNullException.ThrowIfNull(context);
 
         // Additional validation to ensure that the request is appropriate for the scenario type
-        ValidateRequest(request);
+        ValidateRequest(request, context);
 
         var contentGenerator = new ContentGenerator<T>(dbContext, OverrideRulesBuilder, Transform, [.. OverrideColumnDefinitions(ColumnDefinitions).Select(x => x.Value)]);
-
-        if (request.BusinessKeys == null || !request.BusinessKeys.Any())
-        {
-            request.BusinessKeys = await businessKeysAllocator.AllocateAsync(request.RowCount.GetValueOrDefault(), ct);
-        }
-
-        if (context.Rows?.Count == 0)
-        {
-            context = new GenerationContext
-            {
-                Rows = [.. request.BusinessKeys.Select(businessKey => new GenerationRowContext(businessKey, new Dictionary<string, decimal>()))]
-            };
-        }
 
         var seed = Random.Shared.Next();
         var rows = contentGenerator.Generate(request, context, seed);
@@ -91,40 +78,29 @@ public abstract class GenerationScenario<T>(string name,
             FileName = fileName,
             GroupKey = parsedFileName!.GetGroupKey(),
             Content = content,
-            BusinessKeys = request.BusinessKeys
+            BusinessKeys = [.. context.Rows.Select(r => r.BusinessKey)],
+            InsertedBusinessKeys = [.. context.Rows.Where(r => r.AudType == "I").Select(r => r.BusinessKey)]
         };
     }
 
-    private void ValidateRequest(CreateGenerationRequestDto request)
+    private void ValidateRequest(CreateGenerationRequestDto request, GenerationContext context)
     {
         switch (ImportActionType)
         {
             case ImportActionType.Bulk:
-
                 if (!request.RowCount.HasValue)
-                {
                     throw new GenerationValidationException("Row count is required for a bulk scenario.");
-                }
 
                 if (request.RowCount is not > 0)
-                {
                     throw new GenerationValidationException("Row count must be greater than zero for a bulk scenario.");
-                }
 
+                if (context.Rows.Any(r => r.AudType != "I"))
+                    throw new GenerationValidationException("Bulk scenarios only accept a row count.");
                 break;
 
             case ImportActionType.Delta:
-
-                if (request.RowCount.HasValue)
-                {
-                    throw new GenerationValidationException("Row count should not be provided for a delta scenario.");
-                }
-
-                if (request.BusinessKeys is null || !request.BusinessKeys.Any())
-                {
-                    throw new ArgumentException("Business keys must be provided for a delta scenario.");
-                }
-
+                if (context.Rows.Count == 0)
+                    throw new GenerationValidationException("Delta scenarios need a row count and/or update/delete business keys.");
                 break;
 
             default:
