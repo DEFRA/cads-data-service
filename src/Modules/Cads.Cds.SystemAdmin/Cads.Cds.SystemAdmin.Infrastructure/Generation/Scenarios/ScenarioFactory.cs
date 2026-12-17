@@ -43,6 +43,21 @@ public static class ScenarioFactory
                                 RowCount: dependencyOverride?.RowCount ?? request.RowCount,
                                 ParentKeyProperty: "LidLocId",
                                 Children: []
+                            ),
+                            new ScenarioDependencyNodeDto(
+                                Scenario: "ct_location_party_rel_bulk_scenario",
+                                BatchId: dependencyOverride?.BatchId ?? request.BatchId,
+                                RowCount: dependencyOverride?.RowCount ?? request.RowCount,
+                                ParentKeyProperty: "LprLocId",
+                                Children: []
+                            ),
+                             new ScenarioDependencyNodeDto(
+                                Scenario: "ct_location_relationship_bulk_scenario",
+                                BatchId: dependencyOverride?.BatchId ?? request.BatchId,
+                                RowCount: dependencyOverride?.RowCount ?? request.RowCount,
+                                ParentKeyProperty: "LlrLocIdParent",
+                                Children: [],
+                                DistinctForeignKeyProperty: "LlrLocIdChild"
                             )
                         ]));
             default:

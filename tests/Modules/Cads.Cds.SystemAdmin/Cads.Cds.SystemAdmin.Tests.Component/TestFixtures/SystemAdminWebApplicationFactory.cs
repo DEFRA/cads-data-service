@@ -1,9 +1,13 @@
 using Cads.Cds.BuildingBlocks.Testing.Support.Specimens.Factories;
 using Cads.Cds.BuildingBlocks.Testing.Support.TestFixtures.Components;
 using Cads.Cds.SystemAdmin.Application.DbAdmin.Services;
+using Cads.Cds.SystemAdmin.Application.Generation.Utils;
 using Cads.Cds.SystemAdmin.Application.Promotion.Channels;
 using Cads.Cds.SystemAdmin.Application.SqsAdmin.Services;
 using Cads.Cds.SystemAdmin.Application.Uow;
+using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsAudit.Contexts;
+using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.Cts.Contexts;
+using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsTransactions.Contexts;
 using Cads.Cds.SystemAdmin.Infrastructure.Persistance.Contexts;
 using Cads.Cds.SystemAdmin.Testing.Support.Contexts;
 using Cads.Cds.SystemAdmin.Testing.Support.Fakes.Behaviours;
@@ -39,6 +43,9 @@ public class SystemAdminWebApplicationFactory(
         {
             ConfigurePersistence(services);
 
+            services.RemoveAll<IBusinessKeysAllocator>();
+            services.AddSingleton<IBusinessKeysAllocator, InMemoryBusinessKeysAllocator>();
+
             // Services
             services.RemoveAll<IDbAdminExecuteCommandService>();
             services.AddScoped(_ => DbAdminExecuteCommandServiceMock.Object);
@@ -61,6 +68,15 @@ public class SystemAdminWebApplicationFactory(
                     .Options));
 
         services.AddDbContext<SystemAdminWriteDbContext>(o =>
+            o.UseInMemoryDatabase(_dbName));
+
+        services.AddDbContext<CtsTransactionsGQDbContext>(o =>
+            o.UseInMemoryDatabase(_dbName));
+
+        services.AddDbContext<CtsGQDbContext>(o =>
+            o.UseInMemoryDatabase(_dbName));
+
+        services.AddDbContext<CtsAuditGQDbContext>(o =>
             o.UseInMemoryDatabase(_dbName));
 
         services.RemoveAll<ISystemAdminUnitOfWork>();
