@@ -53,6 +53,21 @@ public sealed class ScenarioOrchestrator(
             ? scenarioDependencyNodeDto.RowCount
             : checked(parentKeys.Count * scenarioDependencyNodeDto.RowCount.GetValueOrDefault());
 
+        if (scenarioDependencyNodeDto.DistinctForeignKeyProperty is not null
+            && scenarioDependencyNodeDto.ParentKeyProperty is null)
+        {
+            throw new GenerationValidationException(
+                "A distinct foreign key property requires a parent key property.");
+        }
+
+        if (scenarioDependencyNodeDto.DistinctForeignKeyProperty is not null
+            && rowCount > 0
+            && parentKeys.Distinct().Skip(1).Any() is false)
+        {
+            throw new GenerationValidationException(
+                $"At least two distinct parent keys are required to populate '{scenarioDependencyNodeDto.DistinctForeignKeyProperty}'.");
+        }
+
         var insertKeys = rowCount > 0
             ? await keyAllocator.AllocateAsync(rowCount.Value, ct)
             : [];
@@ -70,8 +85,17 @@ public sealed class ScenarioOrchestrator(
 
             if (scenarioDependencyNodeDto.ParentKeyProperty is { } parentKeyProperty)
             {
-                var parentIndex = index / scenarioDependencyNodeDto.RowCount.GetValueOrDefault();
-                foreignKeys[parentKeyProperty] = parentKeys[parentIndex];
+                var rowsPerParent = scenarioDependencyNodeDto.RowCount.GetValueOrDefault();
+                var parentIndex = index / rowsPerParent;
+                var parentKey = parentKeys[parentIndex];
+                foreignKeys[parentKeyProperty] = parentKey;
+
+                if (scenarioDependencyNodeDto.DistinctForeignKeyProperty is { } distinctForeignKeyProperty)
+                {
+                    var alternateParentKeys = parentKeys.Where(key => key != parentKey).ToArray();
+                    var rowIndexForParent = index % rowsPerParent;
+                    foreignKeys[distinctForeignKeyProperty] = alternateParentKeys[rowIndexForParent % alternateParentKeys.Length];
+                }
             }
 
             rows.Add(new GenerationRowContext(insertKeys[index], foreignKeys, "I"));
