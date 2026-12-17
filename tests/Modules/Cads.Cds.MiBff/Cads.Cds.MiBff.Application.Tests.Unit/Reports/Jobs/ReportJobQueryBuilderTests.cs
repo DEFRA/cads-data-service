@@ -27,7 +27,7 @@ public class ReportJobQueryBuilderTests
 
     private static MiReportJob NewJob(
         string reportKey = GetGbCattleDeathsQuery.ExpectedKey,
-        string requestPayload = "{\"reportKey\":\"gb_cattle_deaths\",\"year\":2024}") => new()
+        string requestPayload = "{\"reportKey\":\"gb_cattle_deaths\",\"startDate\":\"2024-02-15\",\"endDate\":\"2025-03-10\"}") => new()
         {
             ReportJobId = Guid.NewGuid(),
             ReportKey = reportKey,
@@ -42,7 +42,8 @@ public class ReportJobQueryBuilderTests
         var query = _sut.Build(NewJob());
 
         var deathsQuery = query.Should().BeOfType<GetGbCattleDeathsQuery>().Subject;
-        deathsQuery.Year.Should().Be(2024);
+        deathsQuery.StartDate.Should().Be(new DateOnly(2024, 2, 15));
+        deathsQuery.EndDate.Should().Be(new DateOnly(2025, 3, 10));
         deathsQuery.ReportKey.Should().Be(GetGbCattleDeathsQuery.ExpectedKey);
     }
 
@@ -51,11 +52,11 @@ public class ReportJobQueryBuilderTests
     {
         var query = _sut.Build(NewJob(
             GetGbCattleRegistrationsQuery.ExpectedKey,
-            "{\"reportKey\":\"something_else\",\"year\":\"2024\",\"month\":\"12\"}"));
+            "{\"reportKey\":\"something_else\",\"startDate\":\"2024-12-15\",\"endDate\":\"2025-01-20\"}"));
 
         var registrationsQuery = query.Should().BeOfType<GetGbCattleRegistrationsQuery>().Subject;
-        registrationsQuery.Year.Should().Be(2024);
-        registrationsQuery.Month.Should().Be(12);
+        registrationsQuery.StartDate.Should().Be(new DateOnly(2024, 12, 15));
+        registrationsQuery.EndDate.Should().Be(new DateOnly(2025, 1, 20));
         registrationsQuery.ReportKey.Should().Be(GetGbCattleRegistrationsQuery.ExpectedKey);
     }
 
@@ -64,27 +65,28 @@ public class ReportJobQueryBuilderTests
     {
         var query = _sut.Build(NewJob(
             GetGbCattleImportsQuery.ExpectedKey,
-            "{\"reportKey\":\"something_else\",\"year\":\"2024\"}"));
+            "{\"reportKey\":\"something_else\",\"startDate\":\"2024-03-10\",\"endDate\":\"2024-10-15\"}"));
 
         var importsQuery = query.Should().BeOfType<GetGbCattleImportsQuery>().Subject;
-        importsQuery.Year.Should().Be(2024);
+        importsQuery.StartDate.Should().Be(new DateOnly(2024, 3, 10));
+        importsQuery.EndDate.Should().Be(new DateOnly(2024, 10, 15));
         importsQuery.ReportKey.Should().Be(GetGbCattleImportsQuery.ExpectedKey);
     }
 
     [Fact]
     public void Build_UsesReportKeyFromJob_NotFromStoredPayload()
     {
-        var query = _sut.Build(NewJob(requestPayload: "{\"reportKey\":\"something_else\",\"year\":2020}"));
+        var query = _sut.Build(NewJob(requestPayload: "{\"reportKey\":\"something_else\",\"startDate\":\"2020-01-01\",\"endDate\":\"2020-12-31\"}"));
 
         ((GetGbCattleDeathsQuery)query).ReportKey.Should().Be(GetGbCattleDeathsQuery.ExpectedKey);
     }
 
     [Fact]
-    public void Build_WithYearAsString_ReadsYear()
+    public void Build_WithInvalidDate_ThrowsNonRetryable()
     {
-        var query = _sut.Build(NewJob(requestPayload: "{\"year\":\"2023\"}"));
+        var act = () => _sut.Build(NewJob(requestPayload: "{\"startDate\":\"not-a-date\",\"endDate\":\"2023-12-31\"}"));
 
-        ((GetGbCattleDeathsQuery)query).Year.Should().Be(2023);
+        act.Should().Throw<NonRetryableException>().WithMessage("*could not be deserialised*");
     }
 
     [Fact]

@@ -3,6 +3,7 @@ using Amazon.S3.Model;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Authorization;
 using Cads.Cds.MiBff.Application.Queries.Reports;
 using Cads.Cds.MiBff.Application.Reports.Jobs;
+using Cads.Cds.MiBff.Application.Reports.Storage;
 using Cads.Cds.MiBff.Core.Domain.Entities;
 using Cads.Cds.MiBff.Testing.Support.Fakes.Repositories;
 using Cads.Cds.MiBff.Tests.Component.TestFixtures;
@@ -28,8 +29,8 @@ public class GetReportJobFileStorageTests
         $"reports/{reportKey}/{jobId}/{reportKey}.xlsx";
 
     /// <summary>
-    /// Wires up the shared AmazonS3Mock so it behaves like a real bucket for both the internal
-    /// (encrypted JSON) store and the CadsMiReports (xlsx) store: PutObjectAsync records bytes by key,
+    /// Wires up the shared AmazonS3Mock so it behaves like the CadsMiReports bucket, which holds both the
+    /// JSON and xlsx report files: PutObjectAsync records bytes by key,
     /// GetObjectAsync replays them back, and GetObjectMetadataAsync only succeeds for keys that
     /// have actually been uploaded (so CadsMiReportPublisher's exists-check behaves correctly).
     /// </summary>
@@ -68,7 +69,7 @@ public class GetReportJobFileStorageTests
     private static async Task<Guid> SeedCompletedJobAsync(
         MiBffWebApplicationFactory factory,
         string reportKey = GetGbCattleDeathsQuery.ExpectedKey,
-        string requestPayload = "{\"year\":2026}")
+        string requestPayload = "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}")
     {
         await using var scope = factory.Services.CreateAsyncScope();
         var repository = scope.ServiceProvider.GetRequiredService<FakeMiReportJobRepository>();
@@ -93,9 +94,9 @@ public class GetReportJobFileStorageTests
     }
 
     [Theory]
-    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":2026}")]
-    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":4}")]
-    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":2025}")]
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"startDate\":\"2025-01-01\",\"endDate\":\"2025-12-31\"}")]
     public async Task GivenCompletedJob_WhenXlsxRequested_UploadsToReportsBucketAndReturnsPresignedDownloadUrl(
         string reportKey, string requestPayload)
     {
@@ -133,10 +134,10 @@ public class GetReportJobFileStorageTests
     }
 
     [Theory]
-    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"year\":2026}", "numberOfDeaths")]
-    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"year\":2026,\"month\":4}", "numberOfBirths")]
-    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"year\":2025}", "numberOfImports")]
-    public async Task GivenCompletedJob_WhenJsonRequested_ReturnsPagedReportData(
+    [InlineData(GetGbCattleDeathsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}", "numberOfDeaths")]
+    [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, "{\"startDate\":\"2001-01-01\",\"endDate\":\"2002-01-01\"}", "numberOfBirths")]
+    [InlineData(GetGbCattleImportsQuery.ExpectedKey, "{\"startDate\":\"2025-01-01\",\"endDate\":\"2025-12-31\"}", "numberOfImports")]
+    public async Task GivenCompletedJob_WhenJsonRequested_ReturnsPresignedDownloadUrlForStoredJson(
         string reportKey, string requestPayload, string countProperty)
     {
         await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);
@@ -151,26 +152,24 @@ public class GetReportJobFileStorageTests
             $"/api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json", TestContext.Current.CancellationToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        using var document = await JsonDocument.ParseAsync(
-            await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
-            cancellationToken: TestContext.Current.CancellationToken);
-        var payload = document.RootElement;
-        payload.GetProperty("page").GetInt32().Should().Be(1);
-        payload.GetProperty("pageSize").GetInt32().Should().Be(500);
-        payload.GetProperty("hasMore").GetBoolean().Should().BeFalse();
-        var items = payload.GetProperty("items");
-        items.GetArrayLength().Should().BeGreaterThan(0);
-        items[0].GetProperty(countProperty).ValueKind.Should().Be(JsonValueKind.Number);
 
-        var nextPageResponse = await client.GetAsync(
-            $"/api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json&page=2", TestContext.Current.CancellationToken);
-        nextPageResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        using var nextPage = await JsonDocument.ParseAsync(
-            await nextPageResponse.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken),
-            cancellationToken: TestContext.Current.CancellationToken);
-        nextPage.RootElement.GetProperty("page").GetInt32().Should().Be(2);
-        nextPage.RootElement.GetProperty("items").GetArrayLength().Should().Be(0);
-        nextPage.RootElement.GetProperty("hasMore").GetBoolean().Should().BeFalse();
+        var body = await response.Content.ReadFromJsonAsync<RedirectResponseDto>(TestContext.Current.CancellationToken);
+        body.Should().NotBeNull();
+        body!.DownloadUrl.Should().Be(PresignedUrl);
+        body.ExpiresAt.Should().BeAfter(DateTimeOffset.UtcNow);
+
+        var jsonKey = ReportStorageKeys.Json(reportKey, jobId);
+        objects.Should().ContainKey(jsonKey);
+
+        using var document = JsonDocument.Parse(objects[jsonKey]);
+        document.RootElement.ValueKind.Should().Be(JsonValueKind.Array);
+        document.RootElement.GetArrayLength().Should().BeGreaterThan(0);
+        document.RootElement[0].GetProperty(countProperty).ValueKind.Should().Be(JsonValueKind.Number);
+
+        factory.AmazonS3Mock.Verify(s => s.GetPreSignedURL(
+            It.Is<GetPreSignedUrlRequest>(r => r.Key == jsonKey && r.Verb == HttpVerb.GET)), Times.Once);
+        factory.AmazonS3Mock.Verify(s => s.GetObjectAsync(
+            It.IsAny<GetObjectRequest>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Fact]

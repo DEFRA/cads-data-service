@@ -1,4 +1,3 @@
-using Cads.Cds.MiBff.Application.Queries.Reports;
 using Cads.Cds.MiBff.Application.Reports.Storage;
 using FluentAssertions;
 
@@ -6,26 +5,41 @@ namespace Cads.Cds.MiBff.Application.Tests.Unit.Reports.Storage;
 
 public class ReportStorageKeysTests
 {
-    [Fact]
-    public void For_GbCattleDeathsQuery_BuildsExpectedKey()
-    {
-        var jobId = Guid.Parse("3f2b8c1e-0d4a-4b6e-9a1f-2c3d4e5f6a7b");
+    private static readonly Guid JobId = Guid.Parse("3f2b8c1e-0d4a-4b6e-9a1f-2c3d4e5f6a7b");
 
-        ReportStorageKeys.For(typeof(GetGbCattleDeathsQuery), jobId)
-            .Should().Be("mibff-reports/gbcattledeaths/3f2b8c1e-0d4a-4b6e-9a1f-2c3d4e5f6a7b");
+    [Fact]
+    public void Json_BuildsExpectedKey()
+    {
+        ReportStorageKeys.Json("gb_cattle_deaths", JobId)
+            .Should().Be("reports/gb_cattle_deaths/3f2b8c1e-0d4a-4b6e-9a1f-2c3d4e5f6a7b/gb_cattle_deaths.json");
+    }
+
+    [Fact]
+    public void Xlsx_BuildsExpectedKey()
+    {
+        ReportStorageKeys.Xlsx("gb_cattle_deaths", JobId)
+            .Should().Be("reports/gb_cattle_deaths/3f2b8c1e-0d4a-4b6e-9a1f-2c3d4e5f6a7b/gb_cattle_deaths.xlsx");
     }
 
     [Theory]
-    [InlineData(typeof(GetGbCattleDeathsQuery), "gbcattledeaths")]
-    [InlineData(typeof(GetGbCattleImportsQuery), "gbcattleimports")]
-    [InlineData(typeof(ReportWithoutAffixes), "reportwithoutaffixes")]
-    [InlineData(typeof(Query), "query")]
-    public void ReportSegment_StripsGetPrefixAndQuerySuffix(Type queryType, string expected)
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Json_WhenReportKeyMissing_Throws(string? reportKey)
     {
-        ReportStorageKeys.ReportSegment(queryType).Should().Be(expected);
+        var act = () => ReportStorageKeys.Json(reportKey!, JobId);
+
+        act.Should().Throw<ArgumentException>();
     }
 
-    private sealed class ReportWithoutAffixes;
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void Xlsx_WhenReportKeyMissing_Throws(string? reportKey)
+    {
+        var act = () => ReportStorageKeys.Xlsx(reportKey!, JobId);
 
-    private sealed class Query;
+        act.Should().Throw<ArgumentException>();
+    }
 }
