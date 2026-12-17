@@ -108,6 +108,75 @@ public class ScenarioOrchestratorTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_ChildScenarioAssignsDistinctForeignKeysFromParentKeys()
+    {
+        var parent = ScenarioMock("Parent", Response("parent.csv", [11m, 12m, 13m]));
+        var child = ScenarioMock("Child", Response("child.csv", [101m, 102m, 103m, 104m, 105m, 106m]));
+
+        var allocator = new Mock<IBusinessKeysAllocator>();
+        allocator.Setup(x => x.AllocateAsync(3, It.IsAny<CancellationToken>())).ReturnsAsync([11m, 12m, 13m]);
+        allocator.Setup(x => x.AllocateAsync(6, It.IsAny<CancellationToken>())).ReturnsAsync([101m, 102m, 103m, 104m, 105m, 106m]);
+
+        var sut = new ScenarioOrchestrator([parent.Object, child.Object], allocator.Object);
+        var request = new ScenarioDependencyDto(new ScenarioDependencyNodeDto(
+            "Parent",
+            3,
+            7,
+            Children:
+            [
+                new ScenarioDependencyNodeDto(
+                    "Child", 2, 8,
+                    ParentKeyProperty: "ParentId",
+                    DistinctForeignKeyProperty: "ChildId")
+            ]));
+
+        await sut.ExecuteAsync(request, CancellationToken.None);
+
+        child.Verify(x => x.ExecuteAsync(
+            It.IsAny<CreateGenerationRequestDto>(),
+            It.Is<GenerationContext>(c =>
+                c.Rows.Count == 6 &&
+                c.Rows[0].ForeignKeys["ParentId"] == 11m && c.Rows[0].ForeignKeys["ChildId"] == 12m &&
+                c.Rows[1].ForeignKeys["ParentId"] == 11m && c.Rows[1].ForeignKeys["ChildId"] == 13m &&
+                c.Rows[2].ForeignKeys["ParentId"] == 12m && c.Rows[2].ForeignKeys["ChildId"] == 11m &&
+                c.Rows[3].ForeignKeys["ParentId"] == 12m && c.Rows[3].ForeignKeys["ChildId"] == 13m &&
+                c.Rows[4].ForeignKeys["ParentId"] == 13m && c.Rows[4].ForeignKeys["ChildId"] == 11m &&
+                c.Rows[5].ForeignKeys["ParentId"] == 13m && c.Rows[5].ForeignKeys["ChildId"] == 12m),
+            CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ChildWithDistinctForeignKeyRequiresTwoDistinctParentKeys()
+    {
+        var parent = ScenarioMock("Parent", Response("parent.csv", [11m]));
+        var child = ScenarioMock("Child", Response("child.csv", [101m]));
+
+        var allocator = new Mock<IBusinessKeysAllocator>();
+        allocator.Setup(x => x.AllocateAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync([11m]);
+        var sut = new ScenarioOrchestrator([parent.Object, child.Object], allocator.Object);
+        var request = new ScenarioDependencyDto(new ScenarioDependencyNodeDto(
+            "Parent",
+            1,
+            7,
+            Children:
+            [
+                new ScenarioDependencyNodeDto(
+                    "Child", 1, 8,
+                    ParentKeyProperty: "ParentId",
+                    DistinctForeignKeyProperty: "ChildId")
+            ]));
+
+        var exception = await Assert.ThrowsAsync<GenerationValidationException>(() =>
+            sut.ExecuteAsync(request, CancellationToken.None));
+
+        Assert.Equal("At least two distinct parent keys are required to populate 'ChildId'.", exception.Message);
+        child.Verify(x => x.ExecuteAsync(
+            It.IsAny<CreateGenerationRequestDto>(),
+            It.IsAny<GenerationContext>(),
+            It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_PassesCancellationTokenToAllocatorAndScenario()
     {
         using var cts = new CancellationTokenSource();
