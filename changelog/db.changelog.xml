@@ -134,6 +134,7 @@
   <include file="0004_043_get_births_summary_seed_data_local.postgresql.sql"/>
   <include file="0004_044_animals_on_holding_seed_data_local.postgresql.sql"/>
   <include file="0004_045_mi_user_seed_update_users_local.postgresql.sql"/>
+  <include file="0004_046_mi_report_groups_seed_update.postgresql.sql"/>
   <include file="0003_000_ct_locations_integration.postgresql.sql"/>
   <include file="0003_001_cts_file_imports_integration.postgresql.sql"/>
   <include file="0005_000_ct_eartag_reason_flags_seed_data_faker_data.postgresql.sql"/>

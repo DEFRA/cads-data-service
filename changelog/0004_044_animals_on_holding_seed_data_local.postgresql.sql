@@ -1,59 +1,54 @@
 -- liquibase formatted sql
 
--- changeset MarkGent1:seed-animals-on-holding-and-animal-detail context:local
+-- changeset MarkGent1:0004-044-animals-on-holding-seed-data-local-01 context:local
 
 --
 -- Local/integration-test seed for:
 --   cads.get_animals_on_holding(...)   (list, paging, filters, historical)
 --   cads.get_animal_detail(...)        (single animal, parentage, state)
 --
--- Follows on from 0004_043 (births seed). All ids are in the 93xxxxxxx range so they
--- cannot collide with the 90xxxxxxx / 91xxxxxxx / 92xxxxxxx ids used there.
+-- ## Test Data Range
+-- The reserved range for seeded data keys is 800000001 to 800000099.
+-- The reserved range for generated test file data keys is 900000000 to 999999999.
 --
--- Holding 12/345/6789 ("Oakfield Farm")  - loc 930000001
---   30 CURRENT animals   (n = 1..30)
---        sex       : even index = F (15), odd index = M (15)
---        breed     : index % 3 -> 0 HO, 1 AA, 2 LM  (10 each)  => Female + HO = 5
---        n = 1     : UK324537113234  Female, HO, Restricted, born 2023-03-10,
---                    registered 2023-03-14, dam UK324537113243, sire UK324537110987
---        n = 2     : stored with spaces ('UK 324537 120001') to exercise normalisation
---    3 HISTORICAL animals (n = 31..33): on the holding, then moved off
---    1 DEAD animal        (n = 34)    : UK324537113250, no parents
---   => include_historical = false : 30 rows, include_historical = true : 33 rows
---
--- Holding 98/765/4321 ("Elm Farm")     - loc 930000002
---    5 CURRENT animals   (n = 101..105)   (proves the CPH filter isolates results)
- 
+-- Key plan. Tables shared with other seed files get this file's block (800000041-800000049):
+--   ct_locations / ct_location_identifiers / ct_addresses : 800000041-800000042
+-- Tables only this file writes to use their own keys:
+--   ct_registered_animals / ct_animal_identifiers         : 800000000 + idx   (idx 1-39)
+--   ct_registered_movements                               : registration 800000000 + idx,
+--                                                           OFF 800000040-800000042, DEATH 800000043
+--   ct_animal_relationships                               : 800000001-800000002
+
 -- # Locations, location identifiers and addresses
 INSERT INTO cts.ct_locations (
     loc_id, loc_cty_id, loc_effective_from, loc_current_status,
     loc_current_user, loc_current_modified_date, loc_version, row_number
 ) VALUES
-    (930000001, 45, '2000-01-01', '1', 'seed', '2026-04-23', 1, 1),
-    (930000002, 55, '2000-01-01', '1', 'seed', '2026-04-23', 1, 2);
- 
+    (800000041, 45, '2000-01-01', '1', 'seed', '2026-04-23', 1, 1),
+    (800000042, 55, '2000-01-01', '1', 'seed', '2026-04-23', 1, 2);
+
 INSERT INTO cts.ct_location_identifiers (
     lid_id, lid_loc_id, lid_effective_from_date, lid_identifier, lid_full_identifier,
     lid_sub_identifier, lid_effective_to_date, lid_current_status,
     lid_current_modified_date, lid_current_user, lid_version, row_number
 ) VALUES
-    (935000001, 930000001, '2000-01-01', '12/345/6789', 'AH-12/345/6789', NULL, NULL, '1', '2026-04-23', 'seed', 1, 1),
-    (935000002, 930000002, '2000-01-01', '98/765/4321', 'AH-98/765/4321', NULL, NULL, '1', '2026-04-23', 'seed', 1, 2);
- 
+    (800000041, 800000041, '2000-01-01', '12/345/6789', 'AH-12/345/6789', NULL, NULL, '1', '2026-04-23', 'seed', 1, 1),
+    (800000042, 800000042, '2000-01-01', '98/765/4321', 'AH-98/765/4321', NULL, NULL, '1', '2026-04-23', 'seed', 1, 2);
+
 INSERT INTO cts.ct_addresses (
     adr_id, adr_loc_id, adr_name, adr_address_2, adr_address_3, adr_address_4,
     adr_post_code, adr_current_modified_date, adr_current_status, adr_current_user,
     adr_version, row_number
 ) VALUES
-    (936000001, 930000001, 'Oakfield Farm', 'Oakfield Lane', 'Hightown', 'Testshire', 'TS1 1AA', '2026-04-23', '1', 'seed', 1, 1),
-    (936000002, 930000002, 'Elm Farm',      'Elm Road',      'Lowtown',  'Testshire', 'TS2 2BB', '2026-04-23', '1', 'seed', 1, 2);
- 
--- # Animal templates (one row per animal to create)
+    (800000041, 800000041, 'Oakfield Farm', 'Oakfield Lane', 'Hightown', 'Testshire', 'TS1 1AA', '2026-04-23', '1', 'seed', 1, 1),
+    (800000042, 800000042, 'Elm Farm',      'Elm Road',      'Lowtown',  'Testshire', 'TS2 2BB', '2026-04-23', '1', 'seed', 1, 2);
+
+-- # Animal templates (one row per animal to create). idx (1-39) drives every key below.
 CREATE TEMPORARY TABLE seed_animals AS
 WITH current_animals AS (
     SELECT
         n,
-        930000001::numeric AS loc_id,
+        800000041::numeric AS loc_id,
         'current'::text AS kind,
         CASE n
             WHEN 1 THEN 'UK324537113234'
@@ -69,7 +64,7 @@ WITH current_animals AS (
 historical_animals AS (
     SELECT
         n,
-        930000001::numeric,
+        800000041::numeric,
         'historical'::text,
         'UK3245371' || (20000 + n - 1)::text,
         CASE WHEN n % 2 = 0 THEN 'F' ELSE 'M' END,
@@ -79,12 +74,12 @@ historical_animals AS (
     FROM generate_series(31, 33) AS n
 ),
 dead_animal AS (
-    SELECT 34, 930000001::numeric, 'dead'::text, 'UK324537113250', 'F', DATE '2022-02-01', 177::numeric, '48'
+    SELECT 34, 800000041::numeric, 'dead'::text, 'UK324537113250', 'F', DATE '2022-02-01', 177::numeric, '48'
 ),
 other_holding AS (
     SELECT
         n,
-        930000002::numeric,
+        800000042::numeric,
         'current'::text,
         'UK3245379' || (30000 + n)::text,
         CASE WHEN n % 2 = 0 THEN 'F' ELSE 'M' END,
@@ -92,12 +87,15 @@ other_holding AS (
         177::numeric,
         '12'
     FROM generate_series(101, 105) AS n
+),
+all_animals AS (
+    SELECT * FROM current_animals
+    UNION ALL SELECT * FROM historical_animals
+    UNION ALL SELECT * FROM dead_animal
+    UNION ALL SELECT * FROM other_holding
 )
-SELECT * FROM current_animals
-UNION ALL SELECT * FROM historical_animals
-UNION ALL SELECT * FROM dead_animal
-UNION ALL SELECT * FROM other_holding;
- 
+SELECT (row_number() OVER (ORDER BY n))::int AS idx, * FROM all_animals;
+
 -- # Registered animals (movement links are filled in below, once the movements exist)
 INSERT INTO cts.ct_registered_animals (
     ran_id, ran_current_user, ran_current_status, ran_current_modified_date,
@@ -105,11 +103,11 @@ INSERT INTO cts.ct_registered_animals (
     ran_brd_id, ran_loc_id_passport, ran_version, row_number
 )
 SELECT
-    931000000 + n, 'seed', status, '2026-04-23',
+    800000000 + idx, 'seed', status, '2026-04-23',
     'Y', 'P', sex, birth_date,
-    brd_id, loc_id, 1, n
+    brd_id, loc_id, 1, idx
 FROM seed_animals;
- 
+
 -- # Registered movements
 -- ON / registration (direction '1'): movement date = date of birth, received 4 days later
 INSERT INTO cts.ct_registered_movements (
@@ -119,13 +117,13 @@ INSERT INTO cts.ct_registered_movements (
     mov_version, row_number
 )
 SELECT
-    932000000 + n, 'seed', '1', '2026-04-23',
-    931000000 + n, loc_id, 'BI', '1', birth_date,
+    800000000 + idx, 'seed', '1', '2026-04-23',
+    800000000 + idx, loc_id, 'BI', '1', birth_date,
     birth_date + 4, birth_date + 4, eartag,
-    1, n
+    1, idx
 FROM seed_animals;
- 
--- OFF (direction '2') for the historical animals: moved off the holding 2023-01-15
+
+-- OFF (direction '2') for the historical animals: moved off the holding 2023-01-15 (ids 800000040-800000042)
 INSERT INTO cts.ct_registered_movements (
     mov_id, mov_current_user, mov_current_status, mov_current_modified_date,
     mov_ran_id, mov_loc_id, mov_movement_type, mov_direction, mov_movement_date,
@@ -133,14 +131,14 @@ INSERT INTO cts.ct_registered_movements (
     mov_version, row_number
 )
 SELECT
-    932500000 + n, 'seed', '1', '2026-04-23',
-    931000000 + n, loc_id, 'OF', '2', DATE '2023-01-15',
+    800000039 + row_number() OVER (ORDER BY idx), 'seed', '1', '2026-04-23',
+    800000000 + idx, loc_id, 'OF', '2', DATE '2023-01-15',
     DATE '2023-01-16', DATE '2023-01-16', eartag,
-    1, n
+    1, 39 + row_number() OVER (ORDER BY idx)
 FROM seed_animals
 WHERE kind = 'historical';
- 
--- DEATH (direction '2') for the dead animal: 2023-02-01
+
+-- DEATH (direction '2') for the dead animal: 2023-02-01 (id 800000043)
 INSERT INTO cts.ct_registered_movements (
     mov_id, mov_current_user, mov_current_status, mov_current_modified_date,
     mov_ran_id, mov_loc_id, mov_movement_type, mov_direction, mov_movement_date,
@@ -148,20 +146,20 @@ INSERT INTO cts.ct_registered_movements (
     mov_version, row_number
 )
 SELECT
-    932600000 + n, 'seed', '1', '2026-04-23',
-    931000000 + n, loc_id, 'DE', '2', DATE '2023-02-01',
+    800000043, 'seed', '1', '2026-04-23',
+    800000000 + idx, loc_id, 'DE', '2', DATE '2023-02-01',
     DATE '2023-02-02', DATE '2023-02-02', eartag,
-    1, n
+    1, 43
 FROM seed_animals
 WHERE kind = 'dead';
- 
+
 -- Link animals to their registration movement (and death movement where relevant)
 UPDATE cts.ct_registered_animals ran
-SET ran_mov_id_registration = 932000000 + s.n,
-    ran_mov_id_death = CASE WHEN s.kind = 'dead' THEN 932600000 + s.n END
+SET ran_mov_id_registration = 800000000 + s.idx,
+    ran_mov_id_death = CASE WHEN s.kind = 'dead' THEN 800000043 END
 FROM seed_animals s
-WHERE ran.ran_id = 931000000 + s.n;
- 
+WHERE ran.ran_id = 800000000 + s.idx;
+
 -- # Animal identifiers (current ear tag per animal)
 INSERT INTO cts.ct_animal_identifiers (
     aid_id, aid_identifier, aid_identifier_type, aid_effective_from_date,
@@ -170,19 +168,28 @@ INSERT INTO cts.ct_animal_identifiers (
     aid_version, row_number
 )
 SELECT
-    933000000 + n, eartag, 'ET', birth_date,
-    NULL, loc_id, 'Y', 931000000 + n,
+    800000000 + idx, eartag, 'ET', birth_date,
+    NULL, loc_id, 'Y', 800000000 + idx,
     'seed', '1', '2026-04-23',
-    1, n
+    1, idx
 FROM seed_animals;
- 
--- # Parentage for UK324537113234 (n = 1): genetic dam and sire, held by identifier only
+
+-- # Parentage for UK324537113234 (idx = 1 -> animal 800000001): genetic dam and sire, held by identifier only
 INSERT INTO cts.ct_animal_relationships (
     aar_id, aar_rel_type, aar_loc_id, aar_effective_from_date, aar_effective_to_date,
     aar_ran_id_child, aar_ran_id_parent, aar_parent_identifier, aar_parent_identifier_type,
     aar_current_user, aar_current_status, aar_current_modified_date, aar_version, row_number
 ) VALUES
-    (934000001, 'CG', 930000001, '2023-03-10', NULL, 931000001, NULL, 'UK324537113243', 'ET', 'seed', 'L', '2026-04-23', 1, 1),
-    (934000002, 'CS', 930000001, '2023-03-10', NULL, 931000001, NULL, 'UK324537110987', 'ET', 'seed', 'L', '2026-04-23', 1, 2);
+    (800000001, 'CG', 800000041, '2023-03-10', NULL, 800000001, NULL, 'UK324537113243', 'ET', 'seed', 'L', '2026-04-23', 1, 1),
+    (800000002, 'CS', 800000041, '2023-03-10', NULL, 800000001, NULL, 'UK324537110987', 'ET', 'seed', 'L', '2026-04-23', 1, 2);
 
 DROP TABLE seed_animals;
+
+-- rollback DELETE FROM cts.ct_animal_relationships WHERE aar_id IN (800000001, 800000002);
+-- rollback DELETE FROM cts.ct_animal_identifiers WHERE aid_id BETWEEN 800000001 AND 800000039;
+-- rollback UPDATE cts.ct_registered_animals SET ran_mov_id_registration = NULL, ran_mov_id_death = NULL WHERE ran_id BETWEEN 800000001 AND 800000039;
+-- rollback DELETE FROM cts.ct_registered_movements WHERE mov_id BETWEEN 800000001 AND 800000043;
+-- rollback DELETE FROM cts.ct_registered_animals WHERE ran_id BETWEEN 800000001 AND 800000039;
+-- rollback DELETE FROM cts.ct_addresses WHERE adr_id IN (800000041, 800000042);
+-- rollback DELETE FROM cts.ct_location_identifiers WHERE lid_id IN (800000041, 800000042);
+-- rollback DELETE FROM cts.ct_locations WHERE loc_id IN (800000041, 800000042);
