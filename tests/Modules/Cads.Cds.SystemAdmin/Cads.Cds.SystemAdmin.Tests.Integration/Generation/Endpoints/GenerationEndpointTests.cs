@@ -704,7 +704,7 @@ public class GenerationEndpointTests(ApiContainerFixture apiContainerFixture)
 
     private static void AssertColumnHeaders(string columnHeader, string dataRow, string[] expectedColumns)
     {
-        var headerColumns = columnHeader.Split('|').Skip(1);
+        var headerColumns = columnHeader.TrimEnd('\r').Split('|').Skip(1);
         headerColumns.Should().Equal(expectedColumns);
 
         var dataColumns = dataRow.Split('|');
