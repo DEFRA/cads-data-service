@@ -22,6 +22,7 @@ public static class TestMiBffDataSeeder
         context.AddRange(reportPermissionsData.MiRoleReportPermissions);
         context.AddRange(reportPermissionsData.MiEffectiveReportPermissions);
         context.AddRange(reportPermissionsData.MiEffectiveReportAllPermissions);
+        context.AddRange(reportPermissionsData.MiEffectiveReportGroupPermissions);
     }
 
     public static void Seed(DbContext context, GbCattleReportData reportData)
