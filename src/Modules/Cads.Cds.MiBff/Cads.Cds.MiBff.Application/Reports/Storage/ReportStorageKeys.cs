@@ -1,35 +1,20 @@
 namespace Cads.Cds.MiBff.Application.Reports.Storage;
 
 /// <summary>
-/// Builds storage keys for generated reports, in the following form:
-/// mibff-reports/{report-type}/{reportJobId}, example. mibff-reports/gbcattledeaths/3f2b….
-//// </summary>
+/// Builds storage keys for generated reports: reports/{reportKey}/{reportJobId}/{reportKey}.{extension}.
+/// </summary>
 public static class ReportStorageKeys
 {
-    public const string Prefix = "mibff-reports";
+    public const string Prefix = "reports";
 
-    private const string QueryPrefix = "Get";
-    private const string QuerySuffix = "Query";
+    public static string Json(string reportKey, Guid reportJobId) => For(reportKey, reportJobId, "json");
 
-    public static string For(Type queryType, Guid reportJobId)
+    public static string Xlsx(string reportKey, Guid reportJobId) => For(reportKey, reportJobId, "xlsx");
+
+    private static string For(string reportKey, Guid reportJobId, string extension)
     {
-        ArgumentNullException.ThrowIfNull(queryType);
+        ArgumentException.ThrowIfNullOrWhiteSpace(reportKey);
 
-        return $"{Prefix}/{ReportSegment(queryType)}/{reportJobId}";
-    }
-
-    public static string ReportSegment(Type queryType)
-    {
-        ArgumentNullException.ThrowIfNull(queryType);
-
-        var name = queryType.Name;
-
-        if (name.StartsWith(QueryPrefix, StringComparison.Ordinal) && name.Length > QueryPrefix.Length)
-            name = name[QueryPrefix.Length..];
-
-        if (name.EndsWith(QuerySuffix, StringComparison.Ordinal) && name.Length > QuerySuffix.Length)
-            name = name[..^QuerySuffix.Length];
-
-        return name.ToLowerInvariant();
+        return $"{Prefix}/{reportKey}/{reportJobId}/{reportKey}.{extension}";
     }
 }

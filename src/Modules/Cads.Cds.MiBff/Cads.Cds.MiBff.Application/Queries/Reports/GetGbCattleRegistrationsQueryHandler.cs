@@ -10,8 +10,8 @@ public class GetGbCattleRegistrationsQueryHandler(IMiBirthSummaryRepository birt
 {
     public async Task<FileReportResult> Handle(GetGbCattleRegistrationsQuery query, CancellationToken cancellationToken)
     {
-        var fromDate = new DateOnly(query.Year, query.Month, 1);
-        var toDate = fromDate.AddMonths(1);
+        var fromDate = query.StartDate;
+        var toDate = query.EndDate;
 
         var data = await birthSummaryRepository.GetBirthSummaryAsync(fromDate, toDate, cancellationToken);
 

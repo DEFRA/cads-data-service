@@ -54,16 +54,18 @@ report jobs. Submit parameters to `POST /api/v1/bff/mi/reports/{reportKey}/jobs`
 to receive a job ID (202 Accepted), then poll
 `GET /api/v1/bff/mi/reports/{reportKey}/jobs/{jobId}` until complete.
 Retrieve results with `GET /api/v1/bff/mi/reports/{reportKey}/job/{jobId}?fileType=json`
-for paged JSON (`page` defaults to 1), or `fileType=xlsx` for a download URL.
-Registrations require `year` and `month`; deaths and imports require `year`.
-Jobs store encrypted JSON, with XLSX generated on retrieval. The synchronous
+or `fileType=xlsx` (the default). Both return 200 with `{ downloadUrl, expiresAt }`, a
+pre-signed URL that expires after 15 minutes.
+All three reports require `startDate` and `endDate` (`yyyy-MM-dd`), at most 3 years apart.
+Jobs store JSON in the CadsMiReports bucket (encrypted by its default KMS key), with XLSX
+generated on first retrieval and stored alongside it. The synchronous
 `POST /api/v1/bff/mi/reports/{reportKey}` endpoint has been removed.
 
 Every 15 minutes, the cleanup worker on each replica will attempt to claim up to 50 `complete` jobs whose `updated_at`
 is at least 30 minutes old. Claims atomically set `expiring`, using PostgreSQL
 `FOR UPDATE SKIP LOCKED` so replicas do not clean up the same job. The worker deletes
-the internal encrypted JSON and any external XLSX, then marks the job `expired`.
-Both reporting bucket credentials need `s3:DeleteObject` permission.
+the JSON and any XLSX report files, then marks the job `expired`.
+The reports bucket credentials need `s3:DeleteObject` permission.
 Cleanup failures set `failed` with a stage-specific error in the job row and logs;
 they are not retried. Jobs left `expiring` by a hard crash, or when the final status
 cannot be saved, require manual intervention. XLSX publication holds a job row lock

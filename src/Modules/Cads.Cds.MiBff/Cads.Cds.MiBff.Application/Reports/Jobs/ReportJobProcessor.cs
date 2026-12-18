@@ -80,9 +80,9 @@ public class ReportJobProcessor(
 
         await using (file.Stream)
         {
-            var storageKey = ReportStorageKeys.For(query.GetType(), job.ReportJobId);
+            var storageKey = ReportStorageKeys.Json(job.ReportKey, job.ReportJobId);
 
-            await reportFileStore.SaveAsync(storageKey, file.Stream, cancellationToken);
+            await reportFileStore.SaveAsync(storageKey, file.Stream, file.ContentType, cancellationToken);
 
             return storageKey;
         }
