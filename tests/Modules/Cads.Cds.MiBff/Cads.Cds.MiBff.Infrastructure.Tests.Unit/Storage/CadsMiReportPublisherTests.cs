@@ -3,7 +3,6 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Cads.Cds.BuildingBlocks.Core.Exceptions;
 using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Factories;
-using Cads.Cds.MiBff.Application.Reports.Storage;
 using Cads.Cds.MiBff.Infrastructure.Storage.Clients;
 using Cads.Cds.MiBff.Infrastructure.Storage.Configuration;
 using Cads.Cds.MiBff.Infrastructure.Storage.Services;
@@ -43,7 +42,7 @@ public class CadsMiReportPublisherTests
             .Returns(PresignedUrl);
     }
 
-    private CadsMiReportPublisher CreateSut(int expiryMinutes = 15) => new(
+    private CadsMiReportPublisher CreateSut(int expiryMinutes = 15) => new(new S3ReportFileStore(
         _factory,
         new MiBffStorageConfiguration
         {
@@ -52,7 +51,7 @@ public class CadsMiReportPublisherTests
                 BucketName = BucketName,
                 PresignedUrlExpiryMinutes = expiryMinutes
             }
-        });
+        }));
 
     private void SeedHeadNotFound() =>
         _s3Mock
