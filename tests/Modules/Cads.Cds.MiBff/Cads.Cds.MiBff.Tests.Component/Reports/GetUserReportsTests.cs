@@ -12,9 +12,34 @@ public class GetUserReportsTests(MiBffTestFixture testFixture) : IClassFixture<M
     private readonly MiBffTestFixture _testFixture = testFixture;
 
     [Fact]
+    public async Task GivenValidRequest_GetUserReportGroups_ShouldSucceed()
+    {
+        var endpoint = $"/api/v1/bff/mi/reports/groups";
+
+        var response = await _testFixture.HttpClient.GetAsync(endpoint, TestContext.Current.CancellationToken);
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var data = await response.Content.ReadFromJsonAsync<List<ReportGroupDto>>(TestContext.Current.CancellationToken);
+        data.Should().NotBeNull().And.HaveCountGreaterThanOrEqualTo(1);
+    }
+
+    [Fact]
     public async Task GivenValidRequest_GetUserReports_ShouldSucceed()
     {
-        var endpoint = "/api/v1/bff/mi/reports";
+        var endpoint = $"/api/v1/bff/mi/reports";
+
+        var response = await _testFixture.HttpClient.GetAsync(endpoint, TestContext.Current.CancellationToken);
+        response.IsSuccessStatusCode.Should().BeTrue();
+
+        var data = await response.Content.ReadFromJsonAsync<List<ReportDto>>(TestContext.Current.CancellationToken);
+        data.Should().NotBeNull().And.HaveCountGreaterThanOrEqualTo(1);
+    }
+
+    [Fact]
+    public async Task GivenValidRequest_GetUserReportsByGroup_ShouldSucceed()
+    {
+        var groupKey = TestReportGroupKeyConstants.GbStatisticalReportsGroupKey;
+        var endpoint = $"/api/v1/bff/mi/reports/{groupKey}";
 
         var response = await _testFixture.HttpClient.GetAsync(endpoint, TestContext.Current.CancellationToken);
         response.IsSuccessStatusCode.Should().BeTrue();

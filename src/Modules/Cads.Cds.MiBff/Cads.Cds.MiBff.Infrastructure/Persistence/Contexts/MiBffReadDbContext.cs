@@ -32,8 +32,11 @@ public class MiBffReadDbContext(DbContextOptions<MiBffReadDbContext> options) : 
     public DbSet<MiReportJobOutbox> ReportJobOutboxMessages => Set<MiReportJobOutbox>();
 
     // Functions
-    public virtual IQueryable<MiEffectiveReportPermission> GetMiEffectiveReportPermission(string externalSubject, string? reportKey)
-        => FromExpression(() => GetMiEffectiveReportPermission(externalSubject, reportKey));
+    public virtual IQueryable<MiEffectiveReportGroupPermission> GetMiEffectiveReportGroupPermission(string externalSubject, string? groupKey)
+        => FromExpression(() => GetMiEffectiveReportGroupPermission(externalSubject, groupKey));
+
+    public virtual IQueryable<MiEffectiveReportPermission> GetMiEffectiveReportPermission(string externalSubject, string? groupKey, string? reportKey)
+        => FromExpression(() => GetMiEffectiveReportPermission(externalSubject, groupKey, reportKey));
 
     public virtual IQueryable<MiEffectiveReportAllPermission> GetMiEffectiveReportAllPermission(string externalSubject, string reportKey)
         => FromExpression(() => GetMiEffectiveReportAllPermission(externalSubject, reportKey));
@@ -50,6 +53,11 @@ public class MiBffReadDbContext(DbContextOptions<MiBffReadDbContext> options) : 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(MiBffReadDbContext).Assembly);
+
+        modelBuilder.HasDbFunction(
+            typeof(MiBffReadDbContext).GetMethod(nameof(GetMiEffectiveReportGroupPermission))!)
+            .HasName("get_mi_effective_report_group_permission")
+            .HasSchema(SchemaName.Cads.GetDescription());
 
         modelBuilder.HasDbFunction(
             typeof(MiBffReadDbContext).GetMethod(nameof(GetMiEffectiveReportPermission))!)

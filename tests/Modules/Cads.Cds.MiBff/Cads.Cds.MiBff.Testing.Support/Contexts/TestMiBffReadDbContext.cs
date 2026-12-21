@@ -8,11 +8,17 @@ public class TestMiBffReadDbContext(DbContextOptions<MiBffReadDbContext> options
     : MiBffReadDbContext(options)
 {
     // Mi report permissions
+    public DbSet<MiEffectiveReportGroupPermission> MiEffectiveReportGroupPermissions => Set<MiEffectiveReportGroupPermission>();
     public DbSet<MiEffectiveReportPermission> EffectiveReportPermissions => Set<MiEffectiveReportPermission>();
     public DbSet<MiEffectiveReportAllPermission> EffectiveReportAllPermissions => Set<MiEffectiveReportAllPermission>();
 
-    public override IQueryable<MiEffectiveReportPermission> GetMiEffectiveReportPermission(string externalSubject, string? reportKey)
-        => EffectiveReportPermissions.Where(x => x.ExternalSubject == externalSubject && (reportKey == null || x.ReportKey == reportKey));
+    public override IQueryable<MiEffectiveReportGroupPermission> GetMiEffectiveReportGroupPermission(string externalSubject, string? groupKey)
+        => MiEffectiveReportGroupPermissions.Where(x => x.ExternalSubject == externalSubject
+            && (groupKey == null || x.GroupKey == groupKey));
+
+    public override IQueryable<MiEffectiveReportPermission> GetMiEffectiveReportPermission(string externalSubject, string? groupKey, string? reportKey)
+        => EffectiveReportPermissions.Where(x => x.ExternalSubject == externalSubject
+            && (reportKey == null || x.ReportKey == reportKey));
 
     public override IQueryable<MiEffectiveReportAllPermission> GetMiEffectiveReportAllPermission(string externalSubject, string reportKey)
         => EffectiveReportAllPermissions.Where(x => x.ExternalSubject == externalSubject && x.ReportKey == reportKey);

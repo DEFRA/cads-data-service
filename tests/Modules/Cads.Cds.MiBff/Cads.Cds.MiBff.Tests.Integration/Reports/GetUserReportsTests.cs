@@ -10,6 +10,19 @@ namespace Cads.Cds.MiBff.Tests.Integration.Reports;
 public class GetUserReportsTests(ApiContainerFixture apiContainerFixture)
 {
     [Fact]
+    public async Task GivenValidUser_WhenGetUserReportGroupsRequested_ShouldReturnReports()
+    {
+        var endpoint = TestEndpointConstants.BffMiReportsUserReportGroupsEndpoint;
+        var client = await apiContainerFixture.CreateAzureAdClientAsync(TestReportsReadTokenFactory.ValidUserToken());
+
+        var response = await client.GetAsync(endpoint, TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        responseBody.Should().NotBeNull().And.Contain("groupId");
+    }
+
+    [Fact]
     public async Task GivenValidUser_WhenGetUserReportsRequested_ShouldReturnReports()
     {
         var endpoint = TestEndpointConstants.BffMiReportsRoot;
@@ -22,6 +35,18 @@ public class GetUserReportsTests(ApiContainerFixture apiContainerFixture)
         responseBody.Should().NotBeNull().And.Contain("reportId");
     }
 
+    [Fact]
+    public async Task GivenValidUser_WhenGetUserReportsByGroupRequested_ShouldReturnReports()
+    {
+        var endpoint = string.Format(TestEndpointConstants.BffMiReportsUserReportsByGroupEndpoint, TestReportGroupKeyConstants.GbStatisticalReportsGroupKey);
+        var client = await apiContainerFixture.CreateAzureAdClientAsync(TestReportsReadTokenFactory.ValidUserToken());
+
+        var response = await client.GetAsync(endpoint, TestContext.Current.CancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        responseBody.Should().NotBeNull().And.Contain("reportId");
+    }
 
     [Fact]
     public async Task GivenScopeMissing_WhenGetUserReportsRequested_ShouldFailWithUnauthorized()

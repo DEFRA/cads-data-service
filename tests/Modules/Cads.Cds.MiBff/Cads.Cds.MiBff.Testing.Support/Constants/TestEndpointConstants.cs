@@ -78,6 +78,12 @@ public static class TestEndpointConstants
     // CadsMiReports route paths
     public const string BffMiReportsRoot = BffMiRoot + "reports/";
 
+    // CadsMiReports - User report groups
+    public const string BffMiReportsUserReportGroupsEndpoint = BffMiReportsRoot + "groups/";
+
+    // CadsMiReports - User report by group
+    public const string BffMiReportsUserReportsByGroupEndpoint = BffMiReportsRoot + "{0}/";
+
     // CadsMiReports - User report permissions
     public const string BffMiReportsUserReportPermissionsEndpoint = BffMiReportsRoot + "{0}/permissions/";
 }
