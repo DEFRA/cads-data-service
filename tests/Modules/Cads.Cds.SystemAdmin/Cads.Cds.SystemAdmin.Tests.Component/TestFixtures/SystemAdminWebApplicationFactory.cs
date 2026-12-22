@@ -4,6 +4,7 @@ using Cads.Cds.SystemAdmin.Application.DbAdmin.Services;
 using Cads.Cds.SystemAdmin.Application.Generation.Utils;
 using Cads.Cds.SystemAdmin.Application.Promotion.Channels;
 using Cads.Cds.SystemAdmin.Application.SqsAdmin.Services;
+using Cads.Cds.SystemAdmin.Application.Teardown.Channels;
 using Cads.Cds.SystemAdmin.Application.Uow;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.CtsAudit.Contexts;
 using Cads.Cds.SystemAdmin.Infrastructure.Data.GraphQL.Schemas.Cts.Contexts;
@@ -34,6 +35,7 @@ public class SystemAdminWebApplicationFactory(
     public Mock<IDbAdminExecuteCommandService> DbAdminExecuteCommandServiceMock { get; } = new();
     public Mock<ISqsAdminService> SqsAdminServiceMock { get; } = new();
     public Mock<IPromotionJobQueue> PromotionJobQueueMock { get; } = new();
+    public Mock<ITeardownJobQueue> TeardownJobQueueMock { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -56,6 +58,9 @@ public class SystemAdminWebApplicationFactory(
             // Job Queues
             services.RemoveAll<IPromotionJobQueue>();
             services.AddSingleton(_ => PromotionJobQueueMock.Object);
+
+            services.RemoveAll<ITeardownJobQueue>();
+            services.AddSingleton(_ => TeardownJobQueueMock.Object);
         });
     }
 
