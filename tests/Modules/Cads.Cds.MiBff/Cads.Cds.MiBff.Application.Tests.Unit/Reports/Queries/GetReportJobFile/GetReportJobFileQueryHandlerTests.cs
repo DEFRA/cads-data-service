@@ -132,7 +132,7 @@ public class GetReportJobFileQueryHandlerTests
         SeedJob();
         var expectedKey = ReportStorageKeys.Json(ReportKey, _jobId);
         var expectedLink = new ReportDownloadLink("https://reports.example.test/signed.json", DateTimeOffset.UtcNow.AddMinutes(15));
-        _fileStoreMock.Setup(s => s.GetDownloadLink(expectedKey)).Returns(expectedLink);
+        _fileStoreMock.Setup(s => s.GetInternalDownloadLink(expectedKey)).Returns(expectedLink);
 
         var result = await CreateSut().Handle(
             new GetReportJobFileQuery { ReportKey = ReportKey, JobId = _jobId, FileType = ReportFileType.Json },
@@ -141,7 +141,8 @@ public class GetReportJobFileQueryHandlerTests
         var redirect = result.Should().BeOfType<RedirectReportResult>().Subject;
         redirect.Url.Should().Be(expectedLink.Url);
         redirect.ExpiresAt.Should().Be(expectedLink.ExpiresAt);
-        _fileStoreMock.Verify(s => s.GetDownloadLink(expectedKey), Times.Once);
+        _fileStoreMock.Verify(s => s.GetInternalDownloadLink(expectedKey), Times.Once);
+        _fileStoreMock.Verify(s => s.GetDownloadLink(It.IsAny<string>()), Times.Never);
         _fileStoreMock.Verify(s => s.GetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
         _reportPublisherMock.VerifyNoOtherCalls();
     }
@@ -151,7 +152,7 @@ public class GetReportJobFileQueryHandlerTests
     {
         SeedJob();
         SeedNoModelType();
-        _fileStoreMock.Setup(s => s.GetDownloadLink(It.IsAny<string>()))
+        _fileStoreMock.Setup(s => s.GetInternalDownloadLink(It.IsAny<string>()))
             .Returns(new ReportDownloadLink("https://reports.example.test/signed.json", DateTimeOffset.UtcNow.AddMinutes(15)));
 
         var result = await CreateSut().Handle(

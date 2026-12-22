@@ -281,6 +281,51 @@ public class S3ReportFileStoreTests
     }
 
     [Fact]
+    public void GetDownloadLink_WhenPublicPresignClientRegistered_SignsWithPublicClient()
+    {
+        var publicS3Mock = RegisterPublicPresignClient("http://localhost:4566/public-signed");
+
+        var result = CreateSut().GetDownloadLink(Key);
+
+        result.Url.Should().Be("http://localhost:4566/public-signed");
+        publicS3Mock.Verify(s => s.GetPreSignedURL(It.IsAny<GetPreSignedUrlRequest>()), Times.Once);
+        _s3Mock.Verify(s => s.GetPreSignedURL(It.IsAny<GetPreSignedUrlRequest>()), Times.Never);
+    }
+
+    [Fact]
+    public void GetInternalDownloadLink_WhenPublicPresignClientRegistered_SignsWithInternalClient()
+    {
+        var publicS3Mock = RegisterPublicPresignClient("http://localhost:4566/public-signed");
+
+        var result = CreateSut().GetInternalDownloadLink(Key);
+
+        result.Url.Should().Be(PresignedUrl);
+        _s3Mock.Verify(s => s.GetPreSignedURL(It.IsAny<GetPreSignedUrlRequest>()), Times.Once);
+        publicS3Mock.Verify(s => s.GetPreSignedURL(It.IsAny<GetPreSignedUrlRequest>()), Times.Never);
+    }
+
+    [Fact]
+    public void GetInternalDownloadLink_WithoutPublicPresignClient_ReturnsPresignedGetUrlForKey()
+    {
+        var result = CreateSut().GetInternalDownloadLink(Key);
+
+        result.Url.Should().Be(PresignedUrl);
+        _presignRequest.Should().NotBeNull();
+        _presignRequest!.Key.Should().Be(Key);
+        _presignRequest.Verb.Should().Be(HttpVerb.GET);
+    }
+
+    private Mock<IAmazonS3> RegisterPublicPresignClient(string url)
+    {
+        var publicS3Mock = new Mock<IAmazonS3>();
+        publicS3Mock
+            .Setup(s => s.GetPreSignedURL(It.IsAny<GetPreSignedUrlRequest>()))
+            .Returns(url);
+        _factory.RegisterMockClient<CadsMiReportPresignStorageClient>(BucketName, healthCheckEnabled: false, publicS3Mock.Object);
+        return publicS3Mock;
+    }
+
+    [Fact]
     public void GetDownloadLink_WhenClientServiceUrlIsHttp_PresignsWithHttpProtocol()
     {
         _s3Mock.SetupGet(s => s.Config).Returns(new AmazonS3Config { ServiceURL = "http://localhost:4566" });

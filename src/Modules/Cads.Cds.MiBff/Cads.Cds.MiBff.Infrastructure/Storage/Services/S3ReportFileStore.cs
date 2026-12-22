@@ -126,15 +126,24 @@ public class S3ReportFileStore(IS3ClientFactory s3ClientFactory, MiBffStorageCon
         }, cancellationToken);
     }
 
-    public ReportDownloadLink GetDownloadLink(string key)
+    public ReportDownloadLink GetDownloadLink(string key) =>
+        CreateDownloadLink(key, useBrowserEndpoint: true);
+
+    public ReportDownloadLink GetInternalDownloadLink(string key) =>
+        CreateDownloadLink(key, useBrowserEndpoint: false);
+
+    private ReportDownloadLink CreateDownloadLink(string key, bool useBrowserEndpoint)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(key);
 
         var client = s3ClientFactory.GetClientInfo<CadsMiReportStorageClient>();
 
-        // Sign against the public endpoint when one is configured (e.g. LocalStack reached from the
-        // host), so the URL is resolvable by the caller rather than only from inside the container network.
-        var presignClient = s3ClientFactory.HasStorageClient(nameof(CadsMiReportPresignStorageClient))
+        // For browser callers, sign against the public endpoint when one is configured (e.g. LocalStack
+        // reached from the host), so the URL is resolvable by the caller rather than only from inside the
+        // container network. Server-side callers inside that network can't reach the public endpoint
+        // (localhost is their own container), so they get a link signed against the internal endpoint.
+        var presignClient = useBrowserEndpoint
+            && s3ClientFactory.HasStorageClient(nameof(CadsMiReportPresignStorageClient))
             ? s3ClientFactory.GetClient<CadsMiReportPresignStorageClient>()
             : client.Client;
 
