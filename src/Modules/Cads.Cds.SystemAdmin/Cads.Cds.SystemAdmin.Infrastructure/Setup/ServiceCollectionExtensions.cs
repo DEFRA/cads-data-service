@@ -5,6 +5,7 @@ using Cads.Cds.SystemAdmin.Infrastructure.Messaging.Setup;
 using Cads.Cds.SystemAdmin.Infrastructure.Persistance.Setup;
 using Cads.Cds.SystemAdmin.Infrastructure.Promotion.Setup;
 using Cads.Cds.SystemAdmin.Infrastructure.SqsAdmin.Setup;
+using Cads.Cds.SystemAdmin.Infrastructure.Teardown.Setup;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddSystemAdminDbAdminLayer();
         services.AddSystemAdminSqsAdminLayer(config);
         services.AddSystemAdminPromotion(config);
+        services.AddSystemAdminTeardown();
 
         return services;
     }
