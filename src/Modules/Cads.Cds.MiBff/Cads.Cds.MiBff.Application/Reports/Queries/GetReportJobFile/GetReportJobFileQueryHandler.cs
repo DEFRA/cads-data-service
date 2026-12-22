@@ -39,7 +39,9 @@ public class GetReportJobFileQueryHandler(
 
         if (request.FileType == ReportFileType.Json)
         {
-            var jsonLink = reportFileStore.GetDownloadLink(jsonKey);
+            // The portal server fetches this JSON itself, so it needs a link it can reach from inside the
+            // container network, not the browser-facing public endpoint.
+            var jsonLink = reportFileStore.GetInternalDownloadLink(jsonKey);
             return new RedirectReportResult(jsonLink.Url, jsonLink.ExpiresAt);
         }
 
