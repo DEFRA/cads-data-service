@@ -9,11 +9,21 @@ public class ReportAccessService(
     IMiEffectiveReportPermissionRepository effectiveReportPermissionRepository,
     IMiEffectiveReportAllPermissionRepository effectiveReportAllPermissionRepository) : IReportAccessService
 {
-    public async Task<IEnumerable<ReportDto>> GetUserReportsAsync(
+    public async Task<IEnumerable<ReportGroupDto>> GetUserReportGroupsAsync(
         string identifier,
         CancellationToken cancellationToken = default)
     {
-        var reports = await effectiveReportPermissionRepository.GetActiveByExternalSubjectAsync(identifier, cancellationToken);
+        var reports = await effectiveReportPermissionRepository.GetActiveGroupsByExternalSubjectAsync(identifier, cancellationToken);
+
+        return reports.Select(ReportGroupDtoMapper.Map);
+    }
+
+    public async Task<IEnumerable<ReportDto>> GetUserReportsAsync(
+        string identifier,
+        string? groupKey,
+        CancellationToken cancellationToken = default)
+    {
+        var reports = await effectiveReportPermissionRepository.GetActiveByExternalSubjectAsync(identifier, groupKey, cancellationToken);
 
         return reports.Select(ReportDtoMapper.Map);
     }

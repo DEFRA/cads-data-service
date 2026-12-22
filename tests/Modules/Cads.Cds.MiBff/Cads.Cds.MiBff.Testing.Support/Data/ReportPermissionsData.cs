@@ -10,5 +10,6 @@ public record ReportPermissionsData(
     List<MiUserRole> MiUserRoles,
     List<MiRoleReportPermission> MiRoleReportPermissions,
     List<MiEffectiveReportPermission> MiEffectiveReportPermissions,
-    List<MiEffectiveReportAllPermission> MiEffectiveReportAllPermissions
+    List<MiEffectiveReportAllPermission> MiEffectiveReportAllPermissions,
+    List<MiEffectiveReportGroupPermission> MiEffectiveReportGroupPermissions
 );

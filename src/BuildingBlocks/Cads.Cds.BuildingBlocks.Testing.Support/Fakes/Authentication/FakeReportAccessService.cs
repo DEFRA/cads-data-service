@@ -5,12 +5,17 @@ namespace Cads.Cds.BuildingBlocks.Testing.Support.Fakes.Authentication;
 
 public class FakeReportAccessService : IReportAccessService
 {
-    public Task<IEnumerable<string>> GetUserReportPermissionsAsync(string externalSubject, string reportKey, CancellationToken cancellationToken = default)
+    public Task<IEnumerable<ReportGroupDto>> GetUserReportGroupsAsync(string identifier, CancellationToken cancellationToken = default)
     {
         throw new NotImplementedException();
     }
 
-    public Task<IEnumerable<ReportDto>> GetUserReportsAsync(string identifier, CancellationToken cancellationToken = default)
+    public Task<IEnumerable<ReportDto>> GetUserReportsAsync(string identifier, string? groupKey, CancellationToken cancellationToken = default)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<IEnumerable<string>> GetUserReportPermissionsAsync(string externalSubject, string reportKey, CancellationToken cancellationToken = default)
     {
         throw new NotImplementedException();
     }

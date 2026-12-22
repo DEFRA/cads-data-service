@@ -28,12 +28,36 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
     private readonly IReportRegistry _reportRegistry = reportRegistry;
     private readonly IUserContext _userContext = userContext;
 
+    [HttpGet("groups")]
+    [ProducesResponseType(typeof(ReportGroupDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetUserReportGroups(CancellationToken cancellationToken)
+    {
+        var query = new GetUserReportGroupsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString() };
+
+        var result = await _mediator.Send(query, cancellationToken);
+
+        return Ok(result);
+    }
+
     [HttpGet]
     [ProducesResponseType(typeof(ReportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetUserReports(CancellationToken cancellationToken)
     {
-        var query = new GetUserReportsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString() };
+        var query = new GetUserReportsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString(), GroupKey = null };
+
+        var result = await _mediator.Send(query, cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpGet("{groupKey}")]
+    [ProducesResponseType(typeof(ReportDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetUserReportsByGroup([FromRoute] string groupKey, CancellationToken cancellationToken)
+    {
+        var query = new GetUserReportsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString(), GroupKey = groupKey };
 
         var result = await _mediator.Send(query, cancellationToken);
 

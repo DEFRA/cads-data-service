@@ -9,6 +9,6 @@ public class GetUserReportsQueryHandler(IReportAccessService service)
 {
     protected override Task<IEnumerable<ReportDto>> FetchAsync(GetUserReportsQuery request, CancellationToken cancellationToken)
     {
-        return service.GetUserReportsAsync(request.Identifier, cancellationToken);
+        return service.GetUserReportsAsync(request.Identifier, request.GroupKey, cancellationToken);
     }
 }

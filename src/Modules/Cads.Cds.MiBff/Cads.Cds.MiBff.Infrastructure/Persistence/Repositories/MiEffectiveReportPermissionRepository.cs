@@ -9,12 +9,23 @@ namespace Cads.Cds.MiBff.Infrastructure.Persistence.Repositories;
 public class MiEffectiveReportPermissionRepository(MiBffReadDbContext dbContext)
     : EFReadOnlyRepository<MiEffectiveReportPermission, MiBffReadDbContext>(dbContext), IMiEffectiveReportPermissionRepository
 {
-    public async Task<IReadOnlyList<MiEffectiveReportPermission>> GetActiveByExternalSubjectAsync(
+    public async Task<IReadOnlyList<MiEffectiveReportGroupPermission>> GetActiveGroupsByExternalSubjectAsync(
         string externalSubject,
         CancellationToken cancellationToken = default)
     {
         externalSubject = externalSubject.ToLower();
-        return await DbContext.GetMiEffectiveReportPermission(externalSubject, null)
+        return await DbContext.GetMiEffectiveReportGroupPermission(externalSubject, null)
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MiEffectiveReportPermission>> GetActiveByExternalSubjectAsync(
+        string externalSubject,
+        string? groupKey,
+        CancellationToken cancellationToken = default)
+    {
+        externalSubject = externalSubject.ToLower();
+        return await DbContext.GetMiEffectiveReportPermission(externalSubject, groupKey, null)
             .AsNoTracking()
             .Where(x => x.IsActive)
             .ToListAsync(cancellationToken);
@@ -26,7 +37,7 @@ public class MiEffectiveReportPermissionRepository(MiBffReadDbContext dbContext)
         CancellationToken cancellationToken = default)
     {
         externalSubject = externalSubject.ToLower();
-        return await DbContext.GetMiEffectiveReportPermission(externalSubject, reportKey)
+        return await DbContext.GetMiEffectiveReportPermission(externalSubject, null, reportKey)
             .AsNoTracking()
             .AnyAsync(x => x.IsActive, cancellationToken);
     }
