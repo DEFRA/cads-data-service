@@ -6,9 +6,6 @@ using System.Threading.Channels;
 
 namespace Cads.Cds.SystemAdmin.Infrastructure.Teardown.Channels;
 
-/// <summary>
-/// In-memory queue of teardown jobs, separate from the promotion queue.
-/// </summary>
 public class TeardownJobQueue : ITeardownJobQueue
 {
     public const int Capacity = 100;
