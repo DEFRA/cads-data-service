@@ -19,6 +19,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Cads.Cds.SystemAdmin.Controllers;
 
 [ApiController]
+[ApiExplorerSettings(IgnoreApi = true)]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.DefaultPolicy)]
 [Route("api/v{version:apiVersion}/systemadmin/[controller]")]

@@ -26,6 +26,7 @@ public static class StorageManagementEndpoints
         // Read-only by design: no put/delete routes are exposed.
         var group = app.MapGroup("/s3")
             .RequireAuthorization(AuthenticationConstants.AadS3AdminExecutePolicy)
+            .ExcludeFromDescription()
             .WithTags("StorageManagement");
 
         group.MapGet("/buckets", ListBuckets);

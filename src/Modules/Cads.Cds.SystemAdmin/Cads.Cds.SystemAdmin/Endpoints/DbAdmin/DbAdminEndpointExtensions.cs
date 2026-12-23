@@ -17,10 +17,12 @@ public static class DbAdminEndpointExtensions
     public static void CreateDbAdminEndpoints(this IEndpointRouteBuilder app)
     {
         app.MapPost($"/db-admin-execute-command", DbAdminExecuteCommand)
-            .RequireAuthorization(AuthenticationConstants.AadDbAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadDbAdminExecutePolicy)
+            .ExcludeFromDescription();
 
         app.MapPost($"/db-admin-cts-import", DbAdminCtsImport)
-            .RequireAuthorization(AuthenticationConstants.AadDbAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadDbAdminExecutePolicy)
+            .ExcludeFromDescription();
     }
 
     private static async Task<DbAdminCommandResponse> DbAdminExecuteCommand(

@@ -10,7 +10,6 @@ using Cads.Cds.MiBff.Application.Reports.Requests;
 using Cads.Cds.MiBff.Application.Reports.Routing.Abstractions;
 using Cads.Cds.MiBff.Controllers.Extensions;
 using Cads.Cds.MiBff.Core.DTOs.Reports;
-using DocumentFormat.OpenXml.Bibliography;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -20,6 +19,7 @@ using System.Text.Json;
 namespace Cads.Cds.MiBff.Controllers;
 
 [ApiController]
+[ApiExplorerSettings(IgnoreApi = true)]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.AadReportsReadPolicy)]
 [Route("api/v{version:apiVersion}/bff/mi/reports")]

@@ -28,26 +28,33 @@ public static class GenerationEndpointExtensions
 
         app.MapPost(generationRouteSegment, GenerateScenario)
             .Produces<CreateGenerationResponseDto>(StatusCodes.Status200OK)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
+            .ExcludeFromDescription();
 
         app.MapPost(generationDependenciesRouteSegment, GenerateScenarioWithDependencies)
             .Produces<CreateDependencyGenerationResponseDto>(StatusCodes.Status200OK)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
+            .ExcludeFromDescription();
 
         app.MapGet(generationScenariosRouteSegment, GetScenarios)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
+            .ExcludeFromDescription();
 
         app.MapGet($"{generationRouteSegment}/cads/{{tableName}}/dependencies", GetDependencies<CadsGQDbContext>)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
+            .ExcludeFromDescription();
 
         app.MapGet($"{generationRouteSegment}/cts/{{tableName}}/dependencies", GetDependencies<CtsGQDbContext>)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
+            .ExcludeFromDescription();
 
         app.MapGet($"{generationRouteSegment}/cts-audit/{{tableName}}/dependencies", GetDependencies<CtsAuditGQDbContext>)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
+            .ExcludeFromDescription();
 
         app.MapGet($"{generationRouteSegment}/cts-transactions/{{tableName}}/dependencies", GetDependencies<CtsTransactionsGQDbContext>)
-           .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+           .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
+            .ExcludeFromDescription();
     }
 
     private static async Task<IResult> GenerateScenario(
