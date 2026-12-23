@@ -2,16 +2,12 @@
 
 The rules (layers, specific names, where interfaces, implementations and models live, shared versus module entities) are written once and used two ways: a review skill for PRs and agents, and tests that fail the build.
 
-Piece
-Where
-Agent entry point
-CLAUDE.md
-Review skill and the rules
-architecture-review/SKILL.md, architecture-review/references/rules.md
-Tests
-tests/Cads.Cds.Tests.Unit/Architecture/
-Existing breaches, listed so they do not block
-KnownExceptions.cs
+| Piece | Where |
+|---|---|
+| Agent entry point | `CLAUDE.md` |
+| Review skill and the rules | `architecture-review/SKILL.md`, `architecture-review/references/rules.md` |
+| Tests | `tests/Cads.Cds.Tests.Unit/Architecture/` |
+| Existing breaches, listed so they do not block | `KnownExceptions.cs` |
 
 ## Run the tests:
 
