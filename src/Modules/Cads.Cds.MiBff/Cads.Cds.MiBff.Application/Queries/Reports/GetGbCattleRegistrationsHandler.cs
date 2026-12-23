@@ -11,8 +11,8 @@ public class GetGbCattleRegistrationsHandler : ReportHandlerBase<GetGbCattleRegi
     {
         return new GetGbCattleRegistrationsQuery(
             request.ReportKey,
-            request.Year,
-            request.Month
+            request.StartDate,
+            request.EndDate
         );
     }
 }

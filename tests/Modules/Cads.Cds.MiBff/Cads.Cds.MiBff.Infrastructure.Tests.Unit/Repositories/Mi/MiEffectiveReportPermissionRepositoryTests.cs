@@ -29,7 +29,7 @@ public class MiEffectiveReportPermissionRepositoryTests : IDisposable
     [Fact]
     public async Task GetByUserEmail_Found_ReturnsItems()
     {
-        var result = await _repository.GetActiveByExternalSubjectAsync(TestDataSeeder.User1Email, TestContext.Current.CancellationToken);
+        var result = await _repository.GetActiveByExternalSubjectAsync(TestDataSeeder.User1Email, "operations", TestContext.Current.CancellationToken);
         Assert.NotNull(result);
         Assert.Single(result);
         Assert.Equal(TestDataSeeder.User1Email, result[0].ExternalSubject);
@@ -41,7 +41,7 @@ public class MiEffectiveReportPermissionRepositoryTests : IDisposable
     [Fact]
     public async Task GetByUserEmail_NotFound_ReturnsEmpty()
     {
-        var result = await _repository.GetActiveByExternalSubjectAsync(string.Empty, TestContext.Current.CancellationToken);
+        var result = await _repository.GetActiveByExternalSubjectAsync(string.Empty, "unknown", TestContext.Current.CancellationToken);
         Assert.NotNull(result);
         Assert.Empty(result);
     }

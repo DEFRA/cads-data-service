@@ -28,12 +28,36 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
     private readonly IReportRegistry _reportRegistry = reportRegistry;
     private readonly IUserContext _userContext = userContext;
 
+    [HttpGet("groups")]
+    [ProducesResponseType(typeof(ReportGroupDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetUserReportGroups(CancellationToken cancellationToken)
+    {
+        var query = new GetUserReportGroupsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString() };
+
+        var result = await _mediator.Send(query, cancellationToken);
+
+        return Ok(result);
+    }
+
     [HttpGet]
     [ProducesResponseType(typeof(ReportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetUserReports(CancellationToken cancellationToken)
     {
-        var query = new GetUserReportsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString() };
+        var query = new GetUserReportsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString(), GroupKey = null };
+
+        var result = await _mediator.Send(query, cancellationToken);
+
+        return Ok(result);
+    }
+
+    [HttpGet("{groupKey}")]
+    [ProducesResponseType(typeof(ReportDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+    public async Task<IActionResult> GetUserReportsByGroup([FromRoute] string groupKey, CancellationToken cancellationToken)
+    {
+        var query = new GetUserReportsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString(), GroupKey = groupKey };
 
         var result = await _mediator.Send(query, cancellationToken);
 
@@ -101,7 +125,6 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
 
     [Authorize(Policy = "ReportAccess")]
     [HttpGet("{reportKey}/job/{jobId:guid}")]
-    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(OkObjectResult), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -110,21 +133,16 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
         [FromRoute] string reportKey,
         [FromRoute] Guid jobId,
         [FromQuery] string? fileType,
-        [FromQuery] int? page,
         CancellationToken cancellationToken)
     {
         if (!Enum.TryParse<ReportFileType>(fileType ?? nameof(ReportFileType.Xlsx), ignoreCase: true, out var parsedFileType))
             return BadRequest("Invalid fileType. Expected 'json' or 'xlsx'.");
 
-        if (page is < 1)
-            return BadRequest("page must be 1 or greater.");
-
         var query = new GetReportJobFileQuery
         {
             ReportKey = reportKey,
             JobId = jobId,
-            FileType = parsedFileType,
-            Page = page ?? 1
+            FileType = parsedFileType
         };
 
         var result = await _mediator.Send(query, cancellationToken);

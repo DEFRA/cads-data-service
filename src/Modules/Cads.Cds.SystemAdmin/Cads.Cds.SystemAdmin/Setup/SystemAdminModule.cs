@@ -7,6 +7,7 @@ using Cads.Cds.SystemAdmin.Endpoints.DbAdmin;
 using Cads.Cds.SystemAdmin.Endpoints.Generation;
 using Cads.Cds.SystemAdmin.Endpoints.Promotion;
 using Cads.Cds.SystemAdmin.Endpoints.SqsAdmin;
+using Cads.Cds.SystemAdmin.Endpoints.Teardown;
 using Cads.Cds.SystemAdmin.Infrastructure.Setup;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
@@ -47,6 +48,7 @@ public sealed class SystemAdminModule : IModule
         if (config.GetValue("Modules:SystemAdmin:EnableGenerationEndpoints", false))
         {
             systemAdminApp.CreateGenerationEndpoints();
+            systemAdminApp.CreateTeardownEndpoints();
         }
 
         if (config.GetValue("Modules:SystemAdmin:EnableGraphQlEndpoints", false))

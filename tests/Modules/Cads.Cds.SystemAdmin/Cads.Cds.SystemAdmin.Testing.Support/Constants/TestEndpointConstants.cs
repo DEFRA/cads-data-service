@@ -104,4 +104,7 @@ public class TestEndpointConstants
 
     // Promotion - PromoteImport
     public const string PromoteImportEndpoint = PromotionRoot + "/{0}";
+
+    // Teardown
+    public const string TeardownEndpoint = SystemAdminRoot + "teardown";
 }

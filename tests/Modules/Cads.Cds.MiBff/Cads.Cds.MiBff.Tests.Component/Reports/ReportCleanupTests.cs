@@ -3,7 +3,6 @@ using Amazon.S3.Model;
 using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Abstractions;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Logging;
 using Cads.Cds.MiBff.Application.Queries.Reports;
-using Cads.Cds.MiBff.Application.Reports.Jobs;
 using Cads.Cds.MiBff.Application.Reports.Storage;
 using Cads.Cds.MiBff.Core.Domain.Entities;
 using Cads.Cds.MiBff.Infrastructure.Reports.Jobs.Services;
@@ -32,15 +31,13 @@ public class ReportCleanupTests
             ReportJobId = Guid.NewGuid(),
             ReportKey = reportKey,
             ExternalSubject = "cleanup-test-user",
-            RequestPayload = "{\"year\":2026,\"month\":4}",
+            RequestPayload = "{\"startDate\":\"2024-04-01\",\"endDate\":\"2024-05-01\"}",
             Status = status,
             CreatedAt = DateTimeOffset.UtcNow.AddMinutes(-60),
             UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(-ageMinutes)
         };
-        using var scope = factory.Services.CreateScope();
-        var queryBuilder = scope.ServiceProvider.GetRequiredService<IReportJobQueryBuilder>();
         if (storedKey)
-            job.S3Key = ReportStorageKeys.For(queryBuilder.Build(job).GetType(), job.ReportJobId);
+            job.S3Key = ReportStorageKeys.Json(job.ReportKey, job.ReportJobId);
 
         await factory.Services.GetRequiredService<FakeMiReportJobRepository>().CreateJobWithOutboxAsync(
             job,
@@ -58,15 +55,15 @@ public class ReportCleanupTests
     [InlineData(GetGbCattleDeathsQuery.ExpectedKey, true)]
     [InlineData(GetGbCattleRegistrationsQuery.ExpectedKey, false)]
     [InlineData(GetGbCattleImportsQuery.ExpectedKey, true)]
-    public async Task Cleanup_DeletesInternalThenExternalAndMarksExpired(string reportKey, bool xlsxExists)
+    public async Task Cleanup_DeletesJsonThenXlsxAndMarksExpired(string reportKey, bool xlsxExists)
     {
         await using var factory = new MiBffWebApplicationFactory();
         using var client = factory.CreateClient();
         var job = await SeedAsync(factory, reportKey: reportKey);
-        var externalKey = $"reports/{reportKey}/{job.ReportJobId}/{reportKey}.xlsx";
+        var xlsxKey = ReportStorageKeys.Xlsx(reportKey, job.ReportJobId);
         var objects = new HashSet<string> { job.S3Key! };
         if (xlsxExists)
-            objects.Add(externalKey);
+            objects.Add(xlsxKey);
 
         var deleted = new List<(string Bucket, string Key)>();
         factory.AmazonS3Mock
@@ -81,10 +78,11 @@ public class ReportCleanupTests
 
         await factory.Services.GetRequiredService<ReportCleanupService>().RunOnceAsync(TestContext.Current.CancellationToken);
 
-        var clients = factory.Services.GetRequiredService<IS3ClientFactory>();
+        var reportsBucket = factory.Services.GetRequiredService<IS3ClientFactory>()
+            .GetClientInfo<CadsMiReportStorageClient>().BucketName;
         deleted.Should().Equal(
-            (clients.GetClientInfo<MiBffInternalStorageClient>().BucketName, job.S3Key!),
-            (clients.GetClientInfo<CadsMiReportStorageClient>().BucketName, externalKey));
+            (reportsBucket, job.S3Key!),
+            (reportsBucket, xlsxKey));
         objects.Should().BeEmpty();
         job.Status.Should().Be(ReportJobStatus.Expired);
         job.Error.Should().BeNull();
@@ -92,7 +90,7 @@ public class ReportCleanupTests
     }
 
     [Fact]
-    public async Task Cleanup_WithoutStoredKey_ReusesQueryKeyBuilder()
+    public async Task Cleanup_WithoutStoredKey_DeletesDefaultJsonKey()
     {
         await using var factory = new MiBffWebApplicationFactory();
         using var client = factory.CreateClient();
@@ -103,7 +101,7 @@ public class ReportCleanupTests
         await factory.Services.GetRequiredService<ReportCleanupService>().RunOnceAsync(TestContext.Current.CancellationToken);
 
         factory.AmazonS3Mock.Verify(s => s.DeleteObjectAsync(
-            It.Is<DeleteObjectRequest>(r => r.Key == $"mibff-reports/gbcattledeaths/{job.ReportJobId}"),
+            It.Is<DeleteObjectRequest>(r => r.Key == $"reports/{GetGbCattleDeathsQuery.ExpectedKey}/{job.ReportJobId}/{GetGbCattleDeathsQuery.ExpectedKey}.json"),
             It.IsAny<CancellationToken>()), Times.Once);
         job.Status.Should().Be(ReportJobStatus.Expired);
     }
@@ -129,9 +127,9 @@ public class ReportCleanupTests
     }
 
     [Theory]
-    [InlineData(true, "deleting internal query data")]
-    [InlineData(false, "deleting external XLSX")]
-    public async Task Cleanup_DeletionFails_RecordsFailureContinuesOtherJobsAndDoesNotRetry(bool failInternal, string stage)
+    [InlineData(true, "deleting JSON report")]
+    [InlineData(false, "deleting XLSX report")]
+    public async Task Cleanup_DeletionFails_RecordsFailureContinuesOtherJobsAndDoesNotRetry(bool failJson, string stage)
     {
         var logger = new Mock<ILogger<ReportCleanupService>>().EnableAllLogLevels();
         await using var factory = new MiBffWebApplicationFactory();
@@ -139,8 +137,8 @@ public class ReportCleanupTests
         using var client = factory.CreateClient();
         var failedJob = await SeedAsync(factory, ageMinutes: 60);
         var healthyJob = await SeedAsync(factory, ageMinutes: 50);
-        var failedExternalKey = $"reports/{failedJob.ReportKey}/{failedJob.ReportJobId}/{failedJob.ReportKey}.xlsx";
-        var failedKey = failInternal ? failedJob.S3Key! : failedExternalKey;
+        var failedXlsxKey = ReportStorageKeys.Xlsx(failedJob.ReportKey, failedJob.ReportJobId);
+        var failedKey = failJson ? failedJob.S3Key! : failedXlsxKey;
         factory.AmazonS3Mock
             .Setup(s => s.DeleteObjectAsync(It.IsAny<DeleteObjectRequest>(), It.IsAny<CancellationToken>()))
             .Returns((DeleteObjectRequest request, CancellationToken _) => request.Key == failedKey
@@ -156,10 +154,10 @@ public class ReportCleanupTests
         healthyJob.Status.Should().Be(ReportJobStatus.Expired);
         factory.AmazonS3Mock.Verify(s => s.DeleteObjectAsync(
             It.Is<DeleteObjectRequest>(r => r.Key == failedKey), It.IsAny<CancellationToken>()), Times.Once);
-        if (failInternal)
+        if (failJson)
         {
             factory.AmazonS3Mock.Verify(s => s.DeleteObjectAsync(
-                It.Is<DeleteObjectRequest>(r => r.Key == failedExternalKey), It.IsAny<CancellationToken>()), Times.Never);
+                It.Is<DeleteObjectRequest>(r => r.Key == failedXlsxKey), It.IsAny<CancellationToken>()), Times.Never);
         }
         logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(),
             It.Is<It.IsAnyType>((state, _) => state.ToString()!.Contains(failedJob.ReportJobId.ToString())
@@ -187,7 +185,7 @@ public class ReportCleanupTests
 
         first.Status.Should().Be(ReportJobStatus.Failed);
         second.Status.Should().Be(ReportJobStatus.Failed);
-        first.Error.Should().Contain("deleting internal query data");
-        second.Error.Should().Contain("deleting internal query data");
+        first.Error.Should().Contain("deleting JSON report");
+        second.Error.Should().Contain("deleting JSON report");
     }
 }

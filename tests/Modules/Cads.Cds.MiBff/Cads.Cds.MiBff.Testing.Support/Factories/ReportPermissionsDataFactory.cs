@@ -27,6 +27,12 @@ public class ReportPermissionsDataFactory
         TestReportKeyConstants.ZonalMovementsSummaryReportKey
     ];
 
+    private readonly List<string> _groupKeys = [
+        TestReportGroupKeyConstants.GbStatisticalReportsGroupKey,
+        TestReportGroupKeyConstants.CadsGbReportsGroupKey,
+        TestReportGroupKeyConstants.DemoReportsGroupKey
+    ];
+
     private readonly List<string> _userIdentifiers = [
         TestAuthConstants.AzureAdCadsMisEmail,
         "test-user-1@internal.test"
@@ -44,6 +50,7 @@ public class ReportPermissionsDataFactory
     public ReportPermissionsData CreateMockData()
     {
         var reportKeysQueue = new Queue<string>(_reportKeys);
+        var groupKeysQueue = new Queue<string>(_groupKeys);
         var externalSubjectsQueue = new Queue<string>(_userIdentifiers);
         var emailsQueue = new Queue<string>(_userIdentifiers);
 
@@ -65,6 +72,10 @@ public class ReportPermissionsDataFactory
             .With(x => x.IsActive, true)
             .CreateMany(_reportKeys.Count).ToList();
 
+        var miReportGroups = _fixture.Build<MiReportGroup>()
+            .With(x => x.GroupKey, groupKeysQueue.Dequeue)
+            .CreateMany(_groupKeys.Count).ToList();
+
         var userIds = miUsers.Select(x => x.UserId).ToList();
         var userIdsQueue = new Queue<Guid>(userIds);
         var miUserRoles = _fixture.Build<MiUserRole>()
@@ -83,6 +94,7 @@ public class ReportPermissionsDataFactory
             .ToList();
 
         _fixture.Customizations.Add(new MiEffectiveReportPermissionBuilder(miReports, miUsers));
+        _fixture.Customizations.Add(new MiEffectiveReportGroupPermissionBuilder(miReportGroups, miUsers));
 
         var miEffectiveReportPermissions = _fixture.CreateMany<MiEffectiveReportPermission>(_reportKeys.Count * _userIdentifiers.Count).ToList();
 
@@ -93,6 +105,8 @@ public class ReportPermissionsDataFactory
             PermissionKey = miPermission.PermissionKey
         }).ToList();
 
+        var miEffectiveReportGroupPermissions = _fixture.CreateMany<MiEffectiveReportGroupPermission>(_groupKeys.Count * _userIdentifiers.Count).ToList();
+
         return new ReportPermissionsData(miUsers,
             [miRole],
             [miPermission],
@@ -100,6 +114,7 @@ public class ReportPermissionsDataFactory
             miUserRoles,
             miRoleReportPermissions,
             miEffectiveReportPermissions,
-            miEffectiveReportAllPermissions);
+            miEffectiveReportAllPermissions,
+            miEffectiveReportGroupPermissions);
     }
 }

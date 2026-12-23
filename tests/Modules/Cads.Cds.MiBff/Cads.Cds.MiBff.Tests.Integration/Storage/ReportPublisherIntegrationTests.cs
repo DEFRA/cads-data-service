@@ -31,7 +31,7 @@ public class ReportPublisherIntegrationTests(ApiContainerFixture apiContainerFix
             }
         };
 
-        return new CadsMiReportPublisher(factory, storageConfig);
+        return new CadsMiReportPublisher(new S3ReportFileStore(factory, storageConfig));
     }
 
     [Fact]

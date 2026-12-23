@@ -45,7 +45,6 @@ public class MiBffS3ConfiguratorTests : IDisposable
 
     private static MiBffStorageConfiguration CreateConfig(string? publicServiceUrl, bool useIam = false) => new()
     {
-        CadsInternal = new() { BucketName = "cads-internal-bucket" },
         CadsMiReports = new CadsMiReportsConfigurationDetails
         {
             BucketName = ReportsBucket,
@@ -72,7 +71,6 @@ public class MiBffS3ConfiguratorTests : IDisposable
     {
         Configure(CreateConfig(publicServiceUrl: null));
 
-        _factory.HasStorageClient(nameof(MiBffInternalStorageClient)).Should().BeTrue();
         _factory.HasStorageClient(nameof(CadsMiReportStorageClient)).Should().BeTrue();
         _factory.GetClientInfo<CadsMiReportStorageClient>().BucketName.Should().Be(ReportsBucket);
     }

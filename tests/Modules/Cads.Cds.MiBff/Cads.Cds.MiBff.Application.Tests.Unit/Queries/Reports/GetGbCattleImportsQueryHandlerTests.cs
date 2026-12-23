@@ -14,18 +14,18 @@ public class GetGbCattleImportsQueryHandlerTests
     private GetGbCattleImportsQueryHandler CreateSut() => new(_repositoryMock.Object);
 
     [Fact]
-    public async Task Handle_QueriesRepositoryForWholeYear()
+    public async Task Handle_QueriesRepositoryForRequestedDateRange()
     {
         _repositoryMock
             .Setup(r => r.GetImportSummaryAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
         var result = await CreateSut().Handle(
-            new GetGbCattleImportsQuery(GetGbCattleImportsQuery.ExpectedKey, 2024), TestContext.Current.CancellationToken);
+            new GetGbCattleImportsQuery(GetGbCattleImportsQuery.ExpectedKey, new DateOnly(2024, 2, 15), new DateOnly(2025, 3, 10)), TestContext.Current.CancellationToken);
         await using var stream = result.Stream;
 
         _repositoryMock.Verify(r => r.GetImportSummaryAsync(
-            new DateOnly(2024, 1, 1), new DateOnly(2025, 1, 1), TestContext.Current.CancellationToken), Times.Once);
+            new DateOnly(2024, 2, 15), new DateOnly(2025, 3, 10), TestContext.Current.CancellationToken), Times.Once);
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class GetGbCattleImportsQueryHandlerTests
             .ReturnsAsync(data);
 
         var result = await CreateSut().Handle(
-            new GetGbCattleImportsQuery(GetGbCattleImportsQuery.ExpectedKey, 2024), TestContext.Current.CancellationToken);
+            new GetGbCattleImportsQuery(GetGbCattleImportsQuery.ExpectedKey, new DateOnly(2024, 1, 1), new DateOnly(2024, 3, 1)), TestContext.Current.CancellationToken);
         await using var stream = result.Stream;
 
         result.ContentType.Should().Be("application/json");
@@ -65,7 +65,7 @@ public class GetGbCattleImportsQueryHandlerTests
             .ReturnsAsync([]);
 
         var result = await CreateSut().Handle(
-            new GetGbCattleImportsQuery(GetGbCattleImportsQuery.ExpectedKey, 2000), TestContext.Current.CancellationToken);
+            new GetGbCattleImportsQuery(GetGbCattleImportsQuery.ExpectedKey, new DateOnly(2000, 1, 1), new DateOnly(2001, 1, 1)), TestContext.Current.CancellationToken);
         using var reader = new StreamReader(result.Stream);
 
         (await reader.ReadToEndAsync(TestContext.Current.CancellationToken)).Should().Be("[]");

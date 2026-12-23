@@ -21,9 +21,9 @@ public class RequestReportTests
         $"/api/v1/bff/mi/reports/{TestReportKeyConstants.GbCattleDeathsReportKey}/jobs";
 
     [Theory]
-    [InlineData(TestReportKeyConstants.GbCattleDeathsReportKey, "{\"year\":2026}")]
-    [InlineData(TestReportKeyConstants.GbCattleRegistrationsReportKey, "{\"year\":2026,\"month\":4}")]
-    [InlineData(TestReportKeyConstants.GbCattleImportsReportKey, "{\"year\":2025}")]
+    [InlineData(TestReportKeyConstants.GbCattleDeathsReportKey, "{\"startDate\":\"2024-01-01\",\"endDate\":\"2024-12-31\"}")]
+    [InlineData(TestReportKeyConstants.GbCattleRegistrationsReportKey, "{\"startDate\":\"2024-04-01\",\"endDate\":\"2024-05-01\"}")]
+    [InlineData(TestReportKeyConstants.GbCattleImportsReportKey, "{\"startDate\":\"2024-01-01\",\"endDate\":\"2024-12-31\"}")]
     public async Task GivenValidRequest_WhenRequestReportRequested_ShouldReturnAcceptedWithJobAndOutboxEntry(string reportKey, string request)
     {
         using var payload = new StringContent(request, Encoding.UTF8, "application/json");
@@ -50,7 +50,7 @@ public class RequestReportTests
         storedRequest.RootElement.GetProperty("reportKey").GetString().Should().Be(reportKey);
         using var originalRequest = JsonDocument.Parse(request);
         foreach (var parameter in originalRequest.RootElement.EnumerateObject())
-            storedRequest.RootElement.GetProperty(parameter.Name).GetInt32().Should().Be(parameter.Value.GetInt32());
+            storedRequest.RootElement.GetProperty(parameter.Name).GetString().Should().Be(parameter.Value.GetString());
 
         var outbox = await repository.GetPendingOutboxMessagesAsync(cancellationToken: TestContext.Current.CancellationToken);
         outbox.Should().ContainSingle().Which.ReportJobId.Should().Be(body.JobId);
@@ -59,7 +59,7 @@ public class RequestReportTests
     [Fact]
     public async Task GivenUnknownReportKey_WhenRequestReportRequested_ShouldReturnForbidden()
     {
-        var request = new GetGbCattleDeathsRequest { Year = 2026 };
+        var request = new GetGbCattleDeathsRequest { StartDate = new DateOnly(2024, 1, 1), EndDate = new DateOnly(2024, 12, 31) };
         var payload = HttpContentUtility.CreateApplicationJsonAsStringContent(request);
 
         await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);
@@ -94,7 +94,7 @@ public class RequestReportTests
     [Fact]
     public async Task GivenJobCreated_WhenGetReportJobStatusRequested_ShouldReturnPendingStatus()
     {
-        var request = new GetGbCattleDeathsRequest { Year = 2026 };
+        var request = new GetGbCattleDeathsRequest { StartDate = new DateOnly(2024, 1, 1), EndDate = new DateOnly(2024, 12, 31) };
         var payload = HttpContentUtility.CreateApplicationJsonAsStringContent(request);
 
         await using var factory = new MiBffWebApplicationFactory(useFakeAuth: true);

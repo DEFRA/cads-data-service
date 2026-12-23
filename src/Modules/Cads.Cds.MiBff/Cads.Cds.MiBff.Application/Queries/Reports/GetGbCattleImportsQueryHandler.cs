@@ -10,8 +10,8 @@ public class GetGbCattleImportsQueryHandler(IMiImportSummaryRepository importSum
 {
     public async Task<FileReportResult> Handle(GetGbCattleImportsQuery query, CancellationToken cancellationToken)
     {
-        var fromDate = new DateOnly(query.Year, 1, 1);
-        var toDate = fromDate.AddYears(1);
+        var fromDate = query.StartDate;
+        var toDate = query.EndDate;
 
         var data = await importSummaryRepository.GetImportSummaryAsync(fromDate, toDate, cancellationToken);
 
