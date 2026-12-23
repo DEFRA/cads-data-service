@@ -133,8 +133,6 @@ public static class KnownExceptions
             "Cads.Cds.MiBff.Application.Queries.Amsl2.AnnualInventory.GetAnnualInventoryQuery",
             "Cads.Cds.MiBff.Application.Queries.Amsl2.MovementsInSuspense.GetMovementsInSuspenseQuery",
             "Cads.Cds.MiBff.Application.Queries.Amsl2.SummaryPremiseDetails.GetSummaryPremiseDetailsQuery",
-            "Cads.Cds.MiBff.Application.Queries.Reports.GetUserReportPermissionsQuery",
-            "Cads.Cds.MiBff.Application.Queries.Reports.GetUserReportsQuery",
             "Cads.Cds.MiBff.Application.Queries.Ukv.Holdings.GetHoldingsQuery",
             "Cads.Cds.MiBff.Application.Reports.Commands.CreateReportJob.CreateReportJobCommand",
             "Cads.Cds.MiBff.Application.Reports.Queries.GetReportJobStatus.GetReportJobStatusQuery",
