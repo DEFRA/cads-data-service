@@ -2,8 +2,10 @@ using Amazon.S3;
 using Amazon.S3.Model;
 using Cads.Cds.BuildingBlocks.Application.Encryption;
 using Cads.Cds.BuildingBlocks.Application.Extensions;
+using Cads.Cds.BuildingBlocks.Core.Text;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
 using Cads.Cds.BuildingBlocks.Infrastructure.Encryption.Configuration;
+using Cads.Cds.BuildingBlocks.Infrastructure.Files.Helpers;
 using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Abstractions;
 using Cads.Cds.StorageBridge.Endpoints.Responses;
 using Cads.Cds.StorageBridge.Infrastructure.Storage.Clients;
@@ -26,8 +28,8 @@ public static class StorageManagementEndpoints
         // Read-only by design: no put/delete routes are exposed.
         var group = app.MapGroup("/s3")
             .RequireAuthorization(AuthenticationConstants.AadS3AdminExecutePolicy)
-            .ExcludeFromDescription()
-            .WithTags("StorageManagement");
+            .WithTags("StorageManagement")
+            .ExcludeFromDescription();
 
         group.MapGet("/buckets", ListBuckets);
         group.MapGet("/buckets/{clientName}/objects", ListObjects);
@@ -83,7 +85,7 @@ public static class StorageManagementEndpoints
 
         if (!string.IsNullOrEmpty(pattern))
         {
-            matches = StorageKeyMatcher.Create(pattern, patternMode);
+            matches = StringPatternMatcher.Create(pattern, patternMode);
 
             if (matches is null)
             {
@@ -279,7 +281,7 @@ public static class StorageManagementEndpoints
             using var response = await manager.GetObjectResponseAsync(key, cancellationToken);
             await using var stream = await OpenInternalContentAsync(services, response, cancellationToken);
 
-            return Results.Ok(await StorageRowSliceReader.ReadAsync(stream, startRow, rowCount, delimiter, cancellationToken));
+            return Results.Ok(await DelimitedRowSliceReader.ReadAsync(stream, startRow, rowCount, delimiter, cancellationToken));
         }
         catch (AmazonS3Exception e) when (e.StatusCode == HttpStatusCode.NotFound)
         {
@@ -308,7 +310,7 @@ public static class StorageManagementEndpoints
             using var response = await manager.GetObjectResponseAsync(key, cancellationToken);
             var stream = DecodeObjectStream(services, key, decryptCtsm, response).Stream;
 
-            return Results.Ok(await StorageRowSliceReader.ReadAsync(stream, startRow, rowCount, delimiter, cancellationToken));
+            return Results.Ok(await DelimitedRowSliceReader.ReadAsync(stream, startRow, rowCount, delimiter, cancellationToken));
         }
         catch (ArgumentException e)
         {

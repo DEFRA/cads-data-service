@@ -1,8 +1,8 @@
-using Cads.Cds.StorageBridge.Endpoints;
+using Cads.Cds.BuildingBlocks.Infrastructure.Files.Helpers;
 using FluentAssertions;
 using System.Text;
 
-namespace Cads.Cds.StorageBridge.Tests.Unit.Endpoints;
+namespace Cads.Cds.BuildingBlocks.Infrastructure.Tests.Unit.Files.Helpers;
 
 public class PrefixedStreamTests
 {
