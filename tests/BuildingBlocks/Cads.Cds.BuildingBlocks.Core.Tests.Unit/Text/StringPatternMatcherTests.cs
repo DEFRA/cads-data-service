@@ -1,9 +1,9 @@
-using Cads.Cds.StorageBridge.Endpoints;
+using Cads.Cds.BuildingBlocks.Core.Text;
 using FluentAssertions;
 
-namespace Cads.Cds.StorageBridge.Tests.Unit.Endpoints;
+namespace Cads.Cds.BuildingBlocks.Core.Tests.Unit.Text;
 
-public class StorageKeyMatcherTests
+public class StringPatternMatcherTests
 {
     [Theory]
     [InlineData(null)]
@@ -11,7 +11,7 @@ public class StorageKeyMatcherTests
     [InlineData("contains")]
     public void Create_ContainsModes_ShouldMatchSubstringsCaseInsensitively(string? mode)
     {
-        var matches = StorageKeyMatcher.Create("report", mode);
+        var matches = StringPatternMatcher.Create("report", mode);
 
         matches.Should().NotBeNull();
         matches!("data/report-2026.csv").Should().BeTrue();
@@ -22,7 +22,7 @@ public class StorageKeyMatcherTests
     [Fact]
     public void Create_ContainsMode_ShouldTreatRegexMetacharactersLiterally()
     {
-        var matches = StorageKeyMatcher.Create("a.c", "contains");
+        var matches = StringPatternMatcher.Create("a.c", "contains");
 
         matches.Should().NotBeNull();
         matches!("data/xa.cy.csv").Should().BeTrue();
@@ -32,7 +32,7 @@ public class StorageKeyMatcherTests
     [Fact]
     public void Create_ContainsMode_WithEmptyPattern_ShouldMatchEveryKey()
     {
-        var matches = StorageKeyMatcher.Create(string.Empty, "contains");
+        var matches = StringPatternMatcher.Create(string.Empty, "contains");
 
         matches.Should().NotBeNull();
         matches!("data/report.csv").Should().BeTrue();
@@ -51,7 +51,7 @@ public class StorageKeyMatcherTests
     [InlineData("report*", "report.csv")]
     public void Create_GlobMode_ShouldMatchWhenTheWholeKeyFitsThePattern(string pattern, string key)
     {
-        var matches = StorageKeyMatcher.Create(pattern, "glob");
+        var matches = StringPatternMatcher.Create(pattern, "glob");
 
         matches.Should().NotBeNull();
         matches!(key).Should().BeTrue();
@@ -66,7 +66,7 @@ public class StorageKeyMatcherTests
     [InlineData("report", "data/report.csv")]
     public void Create_GlobMode_ShouldNotMatchPartialOrDivergentKeys(string pattern, string key)
     {
-        var matches = StorageKeyMatcher.Create(pattern, "glob");
+        var matches = StringPatternMatcher.Create(pattern, "glob");
 
         matches.Should().NotBeNull();
         matches!(key).Should().BeFalse();
@@ -75,7 +75,7 @@ public class StorageKeyMatcherTests
     [Fact]
     public void Create_GlobMode_ShouldTreatRegexMetacharactersLiterally()
     {
-        var matches = StorageKeyMatcher.Create("report(1)+[a].csv", "glob");
+        var matches = StringPatternMatcher.Create("report(1)+[a].csv", "glob");
 
         matches.Should().NotBeNull();
         matches!("report(1)+[a].csv").Should().BeTrue();
@@ -85,7 +85,7 @@ public class StorageKeyMatcherTests
     [Fact]
     public void Create_GlobMode_WithEmptyPattern_ShouldMatchOnlyAnEmptyKey()
     {
-        var matches = StorageKeyMatcher.Create(string.Empty, "glob");
+        var matches = StringPatternMatcher.Create(string.Empty, "glob");
 
         matches.Should().NotBeNull();
         matches!(string.Empty).Should().BeTrue();
@@ -100,7 +100,7 @@ public class StorageKeyMatcherTests
     [InlineData("report-[0-9]+", "data/report-2026.csv")]
     public void Create_RegexMode_ShouldMatchAnywhereInTheKeyCaseInsensitively(string pattern, string key)
     {
-        var matches = StorageKeyMatcher.Create(pattern, "regex");
+        var matches = StringPatternMatcher.Create(pattern, "regex");
 
         matches.Should().NotBeNull();
         matches!(key).Should().BeTrue();
@@ -112,7 +112,7 @@ public class StorageKeyMatcherTests
     [InlineData("report-[0-9]+", "data/report-final.csv")]
     public void Create_RegexMode_ShouldNotMatchKeysOutsideThePattern(string pattern, string key)
     {
-        var matches = StorageKeyMatcher.Create(pattern, "regex");
+        var matches = StringPatternMatcher.Create(pattern, "regex");
 
         matches.Should().NotBeNull();
         matches!(key).Should().BeFalse();
@@ -125,14 +125,14 @@ public class StorageKeyMatcherTests
     [InlineData(@"(?<")]
     public void Create_RegexMode_WithAnUnparseablePattern_ShouldReturnNull(string pattern)
     {
-        StorageKeyMatcher.Create(pattern, "regex").Should().BeNull();
+        StringPatternMatcher.Create(pattern, "regex").Should().BeNull();
     }
 
     [Fact]
     public void Create_RegexMode_WhenMatchingTimesOut_ShouldReportNoMatchInsteadOfThrowing()
     {
         // Catastrophic backtracking: the matcher is expected to swallow the timeout.
-        var matches = StorageKeyMatcher.Create("^(a+)+$", "regex");
+        var matches = StringPatternMatcher.Create("^(a+)+$", "regex");
 
         matches.Should().NotBeNull();
         matches!(new string('a', 50) + "b").Should().BeFalse();
@@ -146,6 +146,6 @@ public class StorageKeyMatcherTests
     [InlineData("like")]
     public void Create_WithAnUnknownMode_ShouldReturnNull(string mode)
     {
-        StorageKeyMatcher.Create("report", mode).Should().BeNull();
+        StringPatternMatcher.Create("report", mode).Should().BeNull();
     }
 }

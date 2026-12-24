@@ -26,7 +26,8 @@ public static class PromotionEndpointExtensions
         const string promoteRouteSegment = "/promote";
 
         app.MapPost($"{promoteRouteSegment}/{{type}}", PromoteImport)
-            .RequireAuthorization(AuthenticationConstants.AadDbAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadDbAdminExecutePolicy)
+            .ExcludeFromDescription();
     }
 
     private static IResult PromoteImport(

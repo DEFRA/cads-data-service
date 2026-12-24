@@ -1,11 +1,11 @@
-using Cads.Cds.StorageBridge.Endpoints;
-using Cads.Cds.StorageBridge.Endpoints.Responses;
+using Cads.Cds.BuildingBlocks.Core.Text.Models;
+using Cads.Cds.BuildingBlocks.Infrastructure.Files.Helpers;
 using FluentAssertions;
 using System.Text;
 
-namespace Cads.Cds.StorageBridge.Tests.Unit.Endpoints;
+namespace Cads.Cds.BuildingBlocks.Infrastructure.Tests.Unit.Files.Helpers;
 
-public class StorageRowSliceReaderTests
+public class DelimitedRowSliceReaderTests
 {
     [Fact]
     public async Task ReadAsync_SliceFromMiddle_ShouldReturnRequestedRowsOnly()
@@ -58,7 +58,7 @@ public class StorageRowSliceReaderTests
         // One byte per read, so the \r\n delimiter arrives split across reads.
         var stream = new DripStream(Encoding.UTF8.GetBytes("row1\r\nrow2\r\nrow3"));
 
-        var slice = await StorageRowSliceReader.ReadAsync(
+        var slice = await DelimitedRowSliceReader.ReadAsync(
             stream, startRow: 1, rowCount: 10, "\r\n", TestContext.Current.CancellationToken);
 
         slice.Rows.Should().Equal("row1", "row2", "row3");
@@ -72,7 +72,7 @@ public class StorageRowSliceReaderTests
         // completing the slice must not trigger that read.
         var stream = new ThrowAfterFirstReadStream(Encoding.UTF8.GetBytes("row1\nrow2\nrow3\n"));
 
-        var slice = await StorageRowSliceReader.ReadAsync(
+        var slice = await DelimitedRowSliceReader.ReadAsync(
             stream, startRow: 1, rowCount: 2, "\n", TestContext.Current.CancellationToken);
 
         slice.Rows.Should().Equal("row1", "row2");
@@ -82,16 +82,16 @@ public class StorageRowSliceReaderTests
     [Fact]
     public async Task ReadAsync_NoDelimiterWithinMaxRowChars_ShouldThrow()
     {
-        var body = new string('x', StorageRowSliceReader.MaxRowChars + 1024);
+        var body = new string('x', DelimitedRowSliceReader.MaxRowChars + 1024);
 
         var read = () => ReadAsync(body, startRow: 1, rowCount: 1, delimiter: "\n");
 
         await read.Should().ThrowAsync<InvalidDataException>();
     }
 
-    private static Task<StorageRowSliceResponse> ReadAsync(
+    private static Task<RowSlice> ReadAsync(
         string content, int startRow, int rowCount, string delimiter) =>
-        StorageRowSliceReader.ReadAsync(
+        DelimitedRowSliceReader.ReadAsync(
             new MemoryStream(Encoding.UTF8.GetBytes(content)),
             startRow,
             rowCount,

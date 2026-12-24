@@ -21,7 +21,8 @@ public static class TeardownEndpointExtensions
 
         app.MapPost(teardownRouteSegment, QueueTeardown)
             .Produces(StatusCodes.Status202Accepted)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy);
+            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
+            .ExcludeFromDescription();
     }
 
     private static async Task<IResult> QueueTeardown(

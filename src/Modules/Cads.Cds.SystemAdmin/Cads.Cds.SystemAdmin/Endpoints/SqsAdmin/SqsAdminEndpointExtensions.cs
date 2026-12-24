@@ -19,25 +19,32 @@ public static class SqsAdminEndpointExtensions
         const string sqsQueuesRouteSegment = "/sqs/queues";
 
         app.MapGet(sqsQueuesRouteSegment, GetQueues)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
+            .ExcludeFromDescription();
 
         app.MapGet($"{sqsQueuesRouteSegment}/{{queue}}/metrics", GetMetrics)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
+            .ExcludeFromDescription();
 
         app.MapGet($"{sqsQueuesRouteSegment}/{{queue}}/messages", GetMessages)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
+            .ExcludeFromDescription();
 
         app.MapGet($"{sqsQueuesRouteSegment}/{{queue}}/dlq/messages", GetDlqMessages)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
+            .ExcludeFromDescription();
 
         app.MapGet($"{sqsQueuesRouteSegment}/{{queue}}/dlq/metrics", GetDlqMetrics)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
+            .ExcludeFromDescription();
 
         app.MapPost($"{sqsQueuesRouteSegment}/{{queue}}/dlq/replay", ReplayMessagesToQueue)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
+            .ExcludeFromDescription();
 
         app.MapPost($"{sqsQueuesRouteSegment}/{{queue}}/dlq/replay/{{messageId}}", ReplayMessageToQueue)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy);
+            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
+            .ExcludeFromDescription();
     }
 
     private static async Task<IResult> GetQueues(

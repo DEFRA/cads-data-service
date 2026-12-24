@@ -1,7 +1,7 @@
-using Cads.Cds.StorageBridge.Endpoints.Responses;
+using Cads.Cds.BuildingBlocks.Core.Text.Models;
 using System.Text;
 
-namespace Cads.Cds.StorageBridge.Endpoints;
+namespace Cads.Cds.BuildingBlocks.Infrastructure.Files.Helpers;
 
 /// <summary>
 /// Reads a slice of delimiter-separated rows from a stream without buffering
@@ -9,7 +9,7 @@ namespace Cads.Cds.StorageBridge.Endpoints;
 /// and reading stops as soon as the slice is complete so the rest of the
 /// object is never pulled from storage.
 /// </summary>
-internal static class StorageRowSliceReader
+public static class DelimitedRowSliceReader
 {
     private const int ChunkChars = 64 * 1024;
 
@@ -22,7 +22,7 @@ internal static class StorageRowSliceReader
 
     /// <summary>Reads rows [startRow, startRow + rowCount), 1-based.</summary>
     /// <exception cref="InvalidDataException">No delimiter within <see cref="MaxRowChars"/> characters.</exception>
-    public static async Task<StorageRowSliceResponse> ReadAsync(
+    public static async Task<RowSlice> ReadAsync(
         Stream stream,
         int startRow,
         int rowCount,
@@ -60,7 +60,7 @@ internal static class StorageRowSliceReader
 
                     if (rows.Count == rowCount)
                     {
-                        return new StorageRowSliceResponse(rows, ReachedEnd: false);
+                        return new RowSlice(rows, ReachedEnd: false);
                     }
                 }
             }
@@ -83,6 +83,6 @@ internal static class StorageRowSliceReader
             }
         }
 
-        return new StorageRowSliceResponse(rows, ReachedEnd: true);
+        return new RowSlice(rows, ReachedEnd: true);
     }
 }

@@ -10,9 +10,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace Cads.Cds.StorageBridge.Controllers;
 
 [ApiController]
+[ApiExplorerSettings(IgnoreApi = true)]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.DefaultPolicy)]
-[Route("api/v{version:apiVersion}/storage/[controller]")]
+[Route("api/v{version:apiVersion}/cads/storage/[controller]")]
 public class S3ImportController(IRequestExecutor executor) : ControllerBase
 {
     private readonly IRequestExecutor _executor = executor;

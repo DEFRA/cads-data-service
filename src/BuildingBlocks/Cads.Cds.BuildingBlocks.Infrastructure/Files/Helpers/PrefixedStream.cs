@@ -1,10 +1,10 @@
-namespace Cads.Cds.StorageBridge.Endpoints;
+namespace Cads.Cds.BuildingBlocks.Infrastructure.Files.Helpers;
 
 /// <summary>
 /// Reads the given bytes first and then the rest of the inner stream, so bytes that were
 /// peeked from a forward-only stream are not lost. Disposing it disposes the inner stream.
 /// </summary>
-internal sealed class PrefixedStream(byte[] prefix, Stream inner) : Stream
+public sealed class PrefixedStream(byte[] prefix, Stream inner) : Stream
 {
     private int _offset;
 

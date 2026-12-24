@@ -19,6 +19,7 @@ using System.Text.Json;
 namespace Cads.Cds.MiBff.Controllers;
 
 [ApiController]
+[ApiExplorerSettings(IgnoreApi = true)]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.AadReportsReadPolicy)]
 [Route("api/v{version:apiVersion}/bff/mi/reports")]
@@ -33,7 +34,7 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetUserReportGroups(CancellationToken cancellationToken)
     {
-        var query = new GetUserReportGroupsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString() };
+        var query = new GetUserReportGroupsQuery(_userContext.UserIdentifier ?? Guid.NewGuid().ToString());
 
         var result = await _mediator.Send(query, cancellationToken);
 
@@ -45,7 +46,7 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetUserReports(CancellationToken cancellationToken)
     {
-        var query = new GetUserReportsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString(), GroupKey = null };
+        var query = new GetUserReportsQuery(_userContext.UserIdentifier ?? Guid.NewGuid().ToString(), null);
 
         var result = await _mediator.Send(query, cancellationToken);
 
@@ -57,7 +58,7 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetUserReportsByGroup([FromRoute] string groupKey, CancellationToken cancellationToken)
     {
-        var query = new GetUserReportsQuery { Identifier = _userContext.UserIdentifier ?? Guid.NewGuid().ToString(), GroupKey = groupKey };
+        var query = new GetUserReportsQuery(_userContext.UserIdentifier ?? Guid.NewGuid().ToString(), groupKey);
 
         var result = await _mediator.Send(query, cancellationToken);
 
@@ -73,7 +74,7 @@ public class ReportsController(IMediator mediator, IReportRegistry reportRegistr
         if (string.IsNullOrWhiteSpace(reportKey))
             return BadRequest("Invalid reportKey");
 
-        var query = new GetUserReportPermissionsQuery { ExternalSubject = _userContext.UserIdentifier ?? Guid.NewGuid().ToString(), ReportKey = reportKey };
+        var query = new GetUserReportPermissionsQuery(_userContext.UserIdentifier ?? Guid.NewGuid().ToString(), reportKey);
 
         var result = await _mediator.Send(query, cancellationToken);
 

@@ -1,11 +1,11 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Cads.Cds.StorageBridge.Endpoints;
+namespace Cads.Cds.BuildingBlocks.Core.Text;
 
-internal static class StorageKeyMatcher
+public static class StringPatternMatcher
 {
-    private static readonly TimeSpan MatchTimeout = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan s_matchTimeout = TimeSpan.FromMilliseconds(500);
 
     public static Func<string, bool>? Create(string pattern, string? mode)
     {
@@ -14,11 +14,11 @@ internal static class StorageKeyMatcher
             case null or "" or "contains":
                 return value => value.Contains(pattern, StringComparison.OrdinalIgnoreCase);
             case "glob":
-                return ToPredicate(new Regex(GlobToRegexSource(pattern), RegexOptions.IgnoreCase, MatchTimeout));
+                return ToPredicate(new Regex(GlobToRegexSource(pattern), RegexOptions.IgnoreCase, s_matchTimeout));
             case "regex":
                 try
                 {
-                    return ToPredicate(new Regex(pattern, RegexOptions.IgnoreCase, MatchTimeout));
+                    return ToPredicate(new Regex(pattern, RegexOptions.IgnoreCase, s_matchTimeout));
                 }
                 catch (ArgumentException)
                 {

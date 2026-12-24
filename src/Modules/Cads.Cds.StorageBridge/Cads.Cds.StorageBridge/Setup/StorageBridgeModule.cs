@@ -24,7 +24,7 @@ public sealed class StorageBridgeModule : IModule
     /// <param name="app"></param>
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
-        var storageApp = app.MapVersionedApi("storage");
+        var storageApp = app.MapVersionedApi("cads/storage");
 
         storageApp.MapStorageBridgeStorageManagementEndpoints();
     }
