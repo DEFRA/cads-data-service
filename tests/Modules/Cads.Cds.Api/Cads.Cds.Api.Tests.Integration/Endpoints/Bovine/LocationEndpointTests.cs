@@ -1,9 +1,9 @@
-using Cads.Cds.Api.Testing.Support.Constants;
+using Cads.Cds.Api.Testing.Support.Constants.Bovine.Data;
 using Cads.Cds.Api.Testing.Support.Utilities.Locations;
 using Cads.Cds.BuildingBlocks.Testing.Support.TestFixtures.Containers;
 using FluentAssertions;
 
-namespace Cads.Cds.Api.Tests.Integration.Endpoints;
+namespace Cads.Cds.Api.Tests.Integration.Endpoints.Bovine;
 
 [Collection("ApiIntegration"), Trait("Dependence", "testcontainers")]
 public class LocationEndpointTests(ApiContainerFixture apiContainerFixture)

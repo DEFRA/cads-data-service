@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace Cads.Cds.Api.Controllers.Requests.Bovine;
+namespace Cads.Cds.Api.Bovine.Requests.Animals;
 
 public class GetAnimalsOnHoldingRequest
 {

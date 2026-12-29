@@ -1,10 +1,10 @@
 using Cads.Cds.Api.Application.Queries.Bovine.AnimalsOnHolding;
-using Cads.Cds.Api.Controllers.Requests.Bovine;
-using Cads.Cds.Api.Controllers.Requests.Common;
+using Cads.Cds.Api.Bovine.Requests.Animals;
+using Cads.Cds.Api.Common;
 using Cads.Cds.BuildingBlocks.Application.Queries.Pagination;
 using Cads.Cds.BuildingBlocks.Application.Queries.Sorting;
 
-namespace Cads.Cds.Api.Controllers.Adapters.Bovine;
+namespace Cads.Cds.Api.Bovine.Adapters;
 
 public static class AnimalsOnHoldingRequestAdapter
 {

@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace Cads.Cds.Api.Controllers.Requests.Common;
+namespace Cads.Cds.Api.Common;
 
 public sealed class PagingOptionsRequest
 {

@@ -1,7 +1,7 @@
 using Cads.Cds.BuildingBlocks.Application.Queries.Sorting;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Cads.Cds.Api.Controllers.Requests.Common;
+namespace Cads.Cds.Api.Common;
 
 public sealed class SortingOptionsRequest<TOrderBy> where TOrderBy : Enum
 {

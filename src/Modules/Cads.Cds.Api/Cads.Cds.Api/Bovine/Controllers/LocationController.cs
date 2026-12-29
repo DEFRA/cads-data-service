@@ -1,7 +1,7 @@
 using Asp.Versioning;
 using Cads.Cds.Api.Application.DTOs.Holdings;
 using Cads.Cds.Api.Application.Queries.Locations;
-using Cads.Cds.Api.Controllers.Requests.Locations;
+using Cads.Cds.Api.Bovine.Requests.Locations;
 using Cads.Cds.BuildingBlocks.Application;
 using Cads.Cds.BuildingBlocks.Application.Queries.Pagination;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
@@ -9,12 +9,12 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Cads.Cds.Api.Controllers;
+namespace Cads.Cds.Api.Bovine.Controllers;
 
 [ApiController]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.DefaultPolicy)]
-[Route("api/v{version:apiVersion}/[controller]")]
+[Route("api/v{version:apiVersion}/bovine/locations")]
 public class LocationController(IRequestExecutor executor) : ControllerBase
 {
     private readonly IRequestExecutor _executor = executor;

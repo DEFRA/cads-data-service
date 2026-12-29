@@ -1,7 +1,7 @@
 using Cads.Cds.Api.Testing.Support.Utilities.Locations;
 using Cads.Cds.Api.Tests.Component.TestFixtures;
 
-namespace Cads.Cds.Api.Tests.Component.Endpoints;
+namespace Cads.Cds.Api.Tests.Component.Endpoints.Bovine;
 
 public class LocationEndpointTests(ApiTestFixture testFixture) : IClassFixture<ApiTestFixture>
 {

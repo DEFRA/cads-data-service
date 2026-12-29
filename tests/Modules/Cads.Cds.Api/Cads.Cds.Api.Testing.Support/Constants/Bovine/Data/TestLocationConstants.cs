@@ -1,4 +1,4 @@
-namespace Cads.Cds.Api.Testing.Support.Constants;
+namespace Cads.Cds.Api.Testing.Support.Constants.Bovine.Data;
 
 public static class TestLocationConstants
 {

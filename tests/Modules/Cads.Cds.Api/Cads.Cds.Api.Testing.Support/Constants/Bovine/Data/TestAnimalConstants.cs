@@ -1,6 +1,6 @@
-namespace Cads.Cds.Api.Testing.Support.Constants;
+namespace Cads.Cds.Api.Testing.Support.Constants.Bovine.Data;
 
-public static class TestBovineConstants
+public static class TestAnimalConstants
 {
     public const string KnownCph = "12/345/6789";
     public const string OtherCph = "98/765/4321";

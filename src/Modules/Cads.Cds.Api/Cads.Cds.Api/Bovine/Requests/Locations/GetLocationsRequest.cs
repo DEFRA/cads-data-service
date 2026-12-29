@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace Cads.Cds.Api.Controllers.Requests.Locations;
+namespace Cads.Cds.Api.Bovine.Requests.Locations;
 
 public class GetLocationsRequest
 {
