@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using Cads.Cds.BuildingBlocks.Application;
+using Cads.Cds.BuildingBlocks.Application.Attributes;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
 using Cads.Cds.StorageBridge.Application.S3Import.Commands;
 using Cads.Cds.StorageBridge.Controllers.Requests;
@@ -11,7 +12,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Cads.Cds.StorageBridge.Controllers;
 
 [ApiController]
-[ApiExplorerSettings(IgnoreApi = true)]
+[InternalApi]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.DefaultPolicy)]
 [Route("api/v{version:apiVersion}/cads/storage/[controller]")]

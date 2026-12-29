@@ -17,12 +17,16 @@ public static class TeardownEndpointExtensions
 {
     public static void CreateTeardownEndpoints(this IEndpointRouteBuilder app)
     {
-        const string teardownRouteSegment = "/teardown";
-
-        app.MapPost(teardownRouteSegment, QueueTeardown)
-            .Produces(StatusCodes.Status202Accepted)
+        var teardown = app.MapGroup("/teardown")
             .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
-            .ExcludeFromDescription();
+            .WithTags("Teardown")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        teardown.MapPost(string.Empty, QueueTeardown)
+            .Produces(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static async Task<IResult> QueueTeardown(

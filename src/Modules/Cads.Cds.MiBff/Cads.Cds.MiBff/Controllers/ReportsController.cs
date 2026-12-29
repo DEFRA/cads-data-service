@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Cads.Cds.BuildingBlocks.Application.Attributes;
 using Cads.Cds.BuildingBlocks.Application.Identity;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
 using Cads.Cds.BuildingBlocks.Infrastructure.Json;
@@ -19,7 +20,7 @@ using System.Text.Json;
 namespace Cads.Cds.MiBff.Controllers;
 
 [ApiController]
-[ApiExplorerSettings(IgnoreApi = true)]
+[InternalApi]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.AadReportsReadPolicy)]
 [Route("api/v{version:apiVersion}/bff/mi/reports")]

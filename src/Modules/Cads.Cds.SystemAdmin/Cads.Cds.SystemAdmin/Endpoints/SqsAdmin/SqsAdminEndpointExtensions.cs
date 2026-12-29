@@ -16,35 +16,36 @@ public static class SqsAdminEndpointExtensions
 {
     public static void CreateSqsAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        const string sqsQueuesRouteSegment = "/sqs/queues";
-
-        app.MapGet(sqsQueuesRouteSegment, GetQueues)
+        var queues = app.MapGroup("/sqs/queues")
             .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
-            .ExcludeFromDescription();
+            .WithTags("SqsAdmin")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-        app.MapGet($"{sqsQueuesRouteSegment}/{{queue}}/metrics", GetMetrics)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
-            .ExcludeFromDescription();
+        queues.MapGet(string.Empty, GetQueues)
+            .Produces<GetQueuesResponse>(StatusCodes.Status200OK);
 
-        app.MapGet($"{sqsQueuesRouteSegment}/{{queue}}/messages", GetMessages)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
-            .ExcludeFromDescription();
+        var queue = queues.MapGroup("/{queue}");
+        queue.MapGet("/metrics", GetMetrics)
+            .Produces<GetQueueMetricsResponse>(StatusCodes.Status200OK);
 
-        app.MapGet($"{sqsQueuesRouteSegment}/{{queue}}/dlq/messages", GetDlqMessages)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
-            .ExcludeFromDescription();
+        queue.MapGet("/messages", GetMessages)
+            .Produces<GetQueueMessagesResponse>(StatusCodes.Status200OK);
 
-        app.MapGet($"{sqsQueuesRouteSegment}/{{queue}}/dlq/metrics", GetDlqMetrics)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
-            .ExcludeFromDescription();
+        var dlq = queue.MapGroup("/dlq");
+        dlq.MapGet("/messages", GetDlqMessages)
+            .Produces<GetQueueMessagesResponse>(StatusCodes.Status200OK);
 
-        app.MapPost($"{sqsQueuesRouteSegment}/{{queue}}/dlq/replay", ReplayMessagesToQueue)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
-            .ExcludeFromDescription();
+        dlq.MapGet("/metrics", GetDlqMetrics)
+            .Produces<GetQueueMetricsResponse>(StatusCodes.Status200OK);
 
-        app.MapPost($"{sqsQueuesRouteSegment}/{{queue}}/dlq/replay/{{messageId}}", ReplayMessageToQueue)
-            .RequireAuthorization(AuthenticationConstants.AadSqsAdminExecutePolicy)
-            .ExcludeFromDescription();
+        dlq.MapPost("/replay", ReplayMessagesToQueue)
+            .Produces<ReplayDlqResponse>(StatusCodes.Status200OK);
+
+        dlq.MapPost("/replay/{messageId}", ReplayMessageToQueue)
+            .Produces<ReplayDlqMessageResponse>(StatusCodes.Status200OK);
+
     }
 
     private static async Task<IResult> GetQueues(

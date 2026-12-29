@@ -3,10 +3,12 @@ using Amazon.S3.Model;
 using Cads.Cds.BuildingBlocks.Application.Encryption;
 using Cads.Cds.BuildingBlocks.Application.Extensions;
 using Cads.Cds.BuildingBlocks.Core.Text;
+using Cads.Cds.BuildingBlocks.Core.Text.Models;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
 using Cads.Cds.BuildingBlocks.Infrastructure.Encryption.Configuration;
 using Cads.Cds.BuildingBlocks.Infrastructure.Files.Helpers;
 using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Abstractions;
+using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Models;
 using Cads.Cds.StorageBridge.Endpoints.Responses;
 using Cads.Cds.StorageBridge.Infrastructure.Storage.Clients;
 using Cads.Cds.StorageBridge.Infrastructure.Storage.Configuration;
@@ -26,16 +28,30 @@ public static class StorageManagementEndpoints
     public static IEndpointRouteBuilder MapStorageBridgeStorageManagementEndpoints(this IEndpointRouteBuilder app)
     {
         // Read-only by design: no put/delete routes are exposed.
-        var group = app.MapGroup("/s3")
+        var s3 = app.MapGroup("/s3")
             .RequireAuthorization(AuthenticationConstants.AadS3AdminExecutePolicy)
             .WithTags("StorageManagement")
-            .ExcludeFromDescription();
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-        group.MapGet("/buckets", ListBuckets);
-        group.MapGet("/buckets/{clientName}/objects", ListObjects);
-        group.MapGet("/buckets/{clientName}/search", SearchKeys);
-        group.MapGet("/buckets/{clientName}/object", GetObject);
-        group.MapGet("/buckets/{clientName}/object/rows", GetObjectRows);
+        s3.MapGet("/buckets", ListBuckets)
+            .Produces<List<StorageBucketResponse>>(StatusCodes.Status200OK);
+
+        s3.MapGet("/buckets/{clientName}/objects", ListObjects)
+            .Produces<StorageObjectListing>(StatusCodes.Status200OK);
+
+        s3.MapGet("/buckets/{clientName}/search", SearchKeys)
+            .Produces<StorageSearchResponse>(StatusCodes.Status200OK);
+
+        s3.MapGet("/buckets/{clientName}/object", GetObject)
+            .Produces<Stream>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        s3.MapGet("/buckets/{clientName}/object/rows", GetObjectRows)
+            .Produces<RowSlice>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
 
         return app;
     }
@@ -178,7 +194,7 @@ public static class StorageManagementEndpoints
     }
 
     // First bytes of a file encrypted by FileEncryptor; the header type is internal to the encryption project.
-    private static readonly byte[] EncryptedFileMagic = "CFE\0"u8.ToArray();
+    private static readonly byte[] s_encryptedFileMagic = "CFE\0"u8.ToArray();
 
     /// <summary>
     /// The readable content of an internal object. Files stored before encryption of internal files
@@ -197,11 +213,11 @@ public static class StorageManagementEndpoints
         }
 
         // The storage stream cannot be rewound, so the peeked bytes are put back in front of it.
-        var peeked = new byte[EncryptedFileMagic.Length];
+        var peeked = new byte[s_encryptedFileMagic.Length];
         var read = await source.ReadAtLeastAsync(peeked, peeked.Length, throwOnEndOfStream: false, cancellationToken);
         var content = new PrefixedStream(peeked.AsMemory(0, read).ToArray(), source);
 
-        if (!peeked.AsSpan(0, read).SequenceEqual(EncryptedFileMagic))
+        if (!peeked.AsSpan(0, read).SequenceEqual(s_encryptedFileMagic))
         {
             return content;
         }

@@ -16,13 +16,18 @@ public static class DbAdminEndpointExtensions
 {
     public static void CreateDbAdminEndpoints(this IEndpointRouteBuilder app)
     {
-        app.MapPost($"/db-admin-execute-command", DbAdminExecuteCommand)
+        var dbAdmin = app.MapGroup(string.Empty)
             .RequireAuthorization(AuthenticationConstants.AadDbAdminExecutePolicy)
-            .ExcludeFromDescription();
+            .WithTags("DbAdmin")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-        app.MapPost($"/db-admin-cts-import", DbAdminCtsImport)
-            .RequireAuthorization(AuthenticationConstants.AadDbAdminExecutePolicy)
-            .ExcludeFromDescription();
+        dbAdmin.MapPost($"/db-admin-execute-command", DbAdminExecuteCommand)
+            .Produces<DbAdminCommandResponse>(StatusCodes.Status200OK);
+
+        dbAdmin.MapPost($"/db-admin-cts-import", DbAdminCtsImport)
+            .Produces<DbAdminCommandResponse>(StatusCodes.Status200OK);
     }
 
     private static async Task<DbAdminCommandResponse> DbAdminExecuteCommand(

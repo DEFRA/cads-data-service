@@ -23,11 +23,17 @@ public static class PromotionEndpointExtensions
     /// <param name="app"></param>
     public static void CreatePromotionEndpoints(this IEndpointRouteBuilder app)
     {
-        const string promoteRouteSegment = "/promote";
-
-        app.MapPost($"{promoteRouteSegment}/{{type}}", PromoteImport)
+        var promote = app.MapGroup("/promote")
             .RequireAuthorization(AuthenticationConstants.AadDbAdminExecutePolicy)
-            .ExcludeFromDescription();
+            .WithTags("Promotion")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
+
+        promote.MapPost("/{type}", PromoteImport)
+            .Produces<PromoteImportResponse>(StatusCodes.Status202Accepted)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict);
     }
 
     private static IResult PromoteImport(

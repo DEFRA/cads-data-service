@@ -1,3 +1,4 @@
+using Cads.Cds.BuildingBlocks.Application.Extensions;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
 using Cads.Cds.BuildingBlocks.Infrastructure.Setup;
 using Cads.Cds.BuildingBlocks.Infrastructure.Versioning;
@@ -33,7 +34,8 @@ public sealed class SystemAdminModule : IModule
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
         var config = app.ServiceProvider.GetRequiredService<IConfiguration>();
-        var systemAdminApp = app.MapVersionedApi(ApiRoutePrefix);
+        var systemAdminApp = app.MapVersionedApi(ApiRoutePrefix)
+            .MarkInternal();
 
         if (config.GetValue("Modules:SystemAdmin:EnableAdminEndpoints", false))
         {

@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Cads.Cds.ApiSurface.Dtos.Imports;
 using Cads.Cds.BuildingBlocks.Application;
+using Cads.Cds.BuildingBlocks.Application.Attributes;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
 using Cads.Cds.SystemAdmin.Application.Imports.Commands.BatchUpdateFileImport;
 using Cads.Cds.SystemAdmin.Application.Imports.Commands.CreateFileImport;
@@ -19,7 +20,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Cads.Cds.SystemAdmin.Controllers;
 
 [ApiController]
-[ApiExplorerSettings(IgnoreApi = true)]
+[InternalApi]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.DefaultPolicy)]
 [Route("api/v{version:apiVersion}/cads/systemadmin/[controller]")]

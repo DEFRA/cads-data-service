@@ -20,41 +20,34 @@ public static class GenerationEndpointExtensions
 {
     public static void CreateGenerationEndpoints(this IEndpointRouteBuilder app)
     {
-        const string generationRouteSegment = "/generation";
-
-        const string generationScenariosRouteSegment = generationRouteSegment + "/scenarios";
-
-        const string generationDependenciesRouteSegment = generationRouteSegment + "/dependencies";
-
-        app.MapPost(generationRouteSegment, GenerateScenario)
-            .Produces<CreateGenerationResponseDto>(StatusCodes.Status200OK)
+        var generation = app.MapGroup("/generation")
             .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
-            .ExcludeFromDescription();
+            .WithTags("Generation")
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status500InternalServerError);
 
-        app.MapPost(generationDependenciesRouteSegment, GenerateScenarioWithDependencies)
-            .Produces<CreateDependencyGenerationResponseDto>(StatusCodes.Status200OK)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
-            .ExcludeFromDescription();
+        generation.MapPost(string.Empty, GenerateScenario)
+            .Produces<CreateGenerationResponseDto>(StatusCodes.Status200OK);
 
-        app.MapGet(generationScenariosRouteSegment, GetScenarios)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
-            .ExcludeFromDescription();
+        generation.MapPost("/dependencies", GenerateScenarioWithDependencies)
+            .Produces<CreateDependencyGenerationResponseDto>(StatusCodes.Status200OK);
 
-        app.MapGet($"{generationRouteSegment}/cads/{{tableName}}/dependencies", GetDependencies<CadsGQDbContext>)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
-            .ExcludeFromDescription();
+        generation.MapGet("/scenarios", GetScenarios)
+            .Produces<GetScenariosResponseDto>(StatusCodes.Status200OK);
 
-        app.MapGet($"{generationRouteSegment}/cts/{{tableName}}/dependencies", GetDependencies<CtsGQDbContext>)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
-            .ExcludeFromDescription();
+        generation.MapGet("/cads/{tableName}/dependencies", GetDependencies<CadsGQDbContext>)
+            .Produces<IReadOnlyList<string>>(StatusCodes.Status200OK);
 
-        app.MapGet($"{generationRouteSegment}/cts-audit/{{tableName}}/dependencies", GetDependencies<CtsAuditGQDbContext>)
-            .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
-            .ExcludeFromDescription();
+        generation.MapGet("/cts/{tableName}/dependencies", GetDependencies<CtsGQDbContext>)
+            .Produces<IReadOnlyList<string>>(StatusCodes.Status200OK);
 
-        app.MapGet($"{generationRouteSegment}/cts-transactions/{{tableName}}/dependencies", GetDependencies<CtsTransactionsGQDbContext>)
-           .RequireAuthorization(AuthenticationConstants.DefaultPolicy)
-            .ExcludeFromDescription();
+        generation.MapGet("/cts-audit/{tableName}/dependencies", GetDependencies<CtsAuditGQDbContext>)
+            .Produces<IReadOnlyList<string>>(StatusCodes.Status200OK);
+
+        generation.MapGet("/cts-transactions/{tableName}/dependencies", GetDependencies<CtsTransactionsGQDbContext>)
+            .Produces<IReadOnlyList<string>>(StatusCodes.Status200OK);
+
     }
 
     private static async Task<IResult> GenerateScenario(

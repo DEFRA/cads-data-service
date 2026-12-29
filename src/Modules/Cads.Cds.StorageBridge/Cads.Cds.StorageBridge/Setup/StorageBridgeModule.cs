@@ -1,3 +1,4 @@
+using Cads.Cds.BuildingBlocks.Application.Extensions;
 using Cads.Cds.BuildingBlocks.Infrastructure.Setup;
 using Cads.Cds.BuildingBlocks.Infrastructure.Versioning;
 using Cads.Cds.StorageBridge.Application.Setup;
@@ -26,7 +27,8 @@ public sealed class StorageBridgeModule : IModule
     /// <param name="app"></param>
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
-        var storageApp = app.MapVersionedApi(ApiRoutePrefix);
+        var storageApp = app.MapVersionedApi(ApiRoutePrefix)
+            .MarkInternal();
 
         storageApp.MapStorageBridgeStorageManagementEndpoints();
     }

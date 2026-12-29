@@ -64,10 +64,12 @@ public static class ServiceCollectionExtensions
         })
         .AddOpenApi(options =>
         {
-            if (!configuration.GetValue("OpenApi:SetInternalAsVisible", false))
-            {
-                options.Document.ShouldInclude = d => !d.ActionDescriptor.EndpointMetadata.OfType<InternalApiAttribute>().Any();
-            }
+            var showInternal = configuration.GetValue("OpenApi:SetInternalAsVisible", false);
+            var existing = options.Document.ShouldInclude;
+
+            options.Document.ShouldInclude = d =>
+                existing(d) &&
+                    (showInternal || !d.ActionDescriptor.EndpointMetadata.OfType<InternalApiAttribute>().Any());
 
             options.Document.AddDocumentTransformer((document, context, cancellationToken) =>
             {
