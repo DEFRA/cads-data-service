@@ -11,6 +11,8 @@ namespace Cads.Cds.StorageBridge.Setup;
 
 public sealed class StorageBridgeModule : IModule
 {
+    public const string ApiRoutePrefix = "cads/storage";
+
     public void AddServices(IServiceCollection services, IConfiguration config)
     {
         services.AddStorageBridgeInfrastructureLayer(config);
@@ -24,7 +26,7 @@ public sealed class StorageBridgeModule : IModule
     /// <param name="app"></param>
     public void MapEndpoints(IEndpointRouteBuilder app)
     {
-        var storageApp = app.MapVersionedApi("cads/storage");
+        var storageApp = app.MapVersionedApi(ApiRoutePrefix);
 
         storageApp.MapStorageBridgeStorageManagementEndpoints();
     }

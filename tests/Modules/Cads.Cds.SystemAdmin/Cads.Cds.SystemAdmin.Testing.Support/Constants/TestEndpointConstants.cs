@@ -3,7 +3,7 @@ namespace Cads.Cds.SystemAdmin.Testing.Support.Constants;
 public class TestEndpointConstants
 {
     // SystemAdmin root url
-    public const string SystemAdminRoot = "/api/v1/systemadmin/";
+    public const string SystemAdminRoot = "/api/v1/cads/systemadmin/";
 
     // FileImports
 
