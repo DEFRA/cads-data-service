@@ -18,9 +18,7 @@ public static class KnownExceptions
         // Fix: move the DTOs or types to a project the inner layer may reference, or depend on an interface; then delete the entry.
         [ArchitectureRules.ProjectReferences] =
         [
-            "Cads.Cds.BuildingBlocks.Core -> Cads.Cds.ApiSurface",
-            "Cads.Cds.StorageBridge.Application -> Cads.Cds.BuildingBlocks.Infrastructure",
-            "Cads.Cds.StorageBridge.Core -> Cads.Cds.BuildingBlocks.Infrastructure"
+            "Cads.Cds.BuildingBlocks.Core -> Cads.Cds.ApiSurface"
         ],
         // inner-layer-usings: an inner layer file has a using for an outer layer namespace.
         // Why: the import business rules and FileImport use API import types; IStorageService uses shared Infrastructure types.
