@@ -2,14 +2,13 @@ namespace Cads.Cds.StorageBridge.Testing.Support.Constants;
 
 public class TestEndpointConstants
 {
-    // StorageBridge root url
+    // # StorageBridge root url
     public const string StorageBridgeRoot = "/api/v1/cads/storage/";
 
-    // S3BulkLoad
-    public const string StorageBridgeS3CsvImportRoot = StorageBridgeRoot + "s3Import/csv-import";
+    // ## StorageBridge - S3BulkLoad
+    public const string S3CsvImportRoot = StorageBridgeRoot + "s3Import/csv-import";
+    public const string S3SqlImportRoot = StorageBridgeRoot + "s3Import/sql-import";
 
-    public const string StorageBridgeS3SqlImportRoot = StorageBridgeRoot + "s3Import/sql-import";
-
-    // StorageManagement
-    public const string StorageBridgeStorageManagementRoot = StorageBridgeRoot + "s3";
+    // ## StorageBridge - StorageManagement
+    public const string StorageManagementRoot = StorageBridgeRoot + "s3";
 }

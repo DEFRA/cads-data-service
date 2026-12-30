@@ -9,7 +9,7 @@ namespace Cads.Cds.StorageBridge.Tests.Component.StorageManagement;
 
 public class StorageManagementAuthorizationEndpointTests : IClassFixture<StorageManagementTestFixture>
 {
-    private const string Endpoint = TestEndpointConstants.StorageBridgeStorageManagementRoot;
+    private const string Endpoint = TestEndpointConstants.StorageManagementRoot;
 
     private readonly StorageManagementTestFixture _testFixture;
 

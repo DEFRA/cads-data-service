@@ -2,12 +2,12 @@ namespace Cads.Cds.Api.Testing.Support.Constants.Bovine;
 
 public static class TestBovineEndpointConstants
 {
-    // Bovine
-    public const string ApiBovineRoot = TestEndpointConstants.ApiRoot + "bovine/";
+    // # Bovine root url
+    public const string ApiBovineRoot = "/api/v1/bovine/";
 
-    // Locations
-    public const string ApiBovineLocationRoot = ApiBovineRoot + "locations";
+    // ## Bovine Locations root url
+    public const string BovineLocationRoot = ApiBovineRoot + "locations";
 
-    // Animals
-    public const string ApiBovineAnimalRoot = ApiBovineRoot + "animals";
+    // ## Bovine Animals root url
+    public const string BovineAnimalRoot = ApiBovineRoot + "animals";
 }

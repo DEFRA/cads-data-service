@@ -234,12 +234,12 @@ public class AnimalEndpointTests(ApiContainerFixture apiContainerFixture)
 
     private static string GetAnimalDetailsUrl(string identifier)
     {
-        return $"{TestBovineEndpointConstants.ApiBovineAnimalRoot}/{identifier}";
+        return $"{TestBovineEndpointConstants.BovineAnimalRoot}/{identifier}";
     }
 
     private static string GetAnimalsOnHoldingUrl(string cph, string? queryString = null)
     {
-        var url = $"{TestBovineEndpointConstants.ApiBovineAnimalRoot}?CPH={Uri.EscapeDataString(cph)}";
+        var url = $"{TestBovineEndpointConstants.BovineAnimalRoot}?CPH={Uri.EscapeDataString(cph)}";
 
         return queryString is null ? url : $"{url}&{queryString}";
     }

@@ -10,7 +10,7 @@ namespace Cads.Cds.StorageBridge.Tests.Component.StorageManagement;
 
 public class StorageManagementReadOnlyEndpointTests : IClassFixture<StorageManagementTestFixture>
 {
-    private const string Endpoint = TestEndpointConstants.StorageBridgeStorageManagementRoot;
+    private const string Endpoint = TestEndpointConstants.StorageManagementRoot;
     private const string ObjectKey = "folder/upload-test.txt";
 
     private readonly StorageManagementTestFixture _testFixture;

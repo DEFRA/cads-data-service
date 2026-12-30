@@ -1,7 +1,0 @@
-namespace Cads.Cds.Api.Testing.Support.Constants;
-
-public static class TestEndpointConstants
-{
-    // Api root url
-    public const string ApiRoot = "/api/v1/";
-}

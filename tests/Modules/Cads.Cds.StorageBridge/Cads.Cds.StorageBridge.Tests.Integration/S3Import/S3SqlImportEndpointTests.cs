@@ -6,8 +6,8 @@ using Cads.Cds.BuildingBlocks.Testing.Support.Payloads;
 using Cads.Cds.BuildingBlocks.Testing.Support.TestFixtures.Containers;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Http;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Logging;
-using Cads.Cds.StorageBridge.Controllers.Requests;
-using Cads.Cds.StorageBridge.Controllers.Responses;
+using Cads.Cds.StorageBridge.Import.Requests;
+using Cads.Cds.StorageBridge.Import.Responses;
 using Cads.Cds.StorageBridge.Testing.Support.BulkLoad.Utilities;
 using Cads.Cds.StorageBridge.Testing.Support.Constants;
 using FluentAssertions;
@@ -121,7 +121,7 @@ public class S3SqlImportEndpointTests(ApiContainerFixture apiContainerFixture)
 
     private async Task<HttpResponseMessage> ExecuteTest(StringContent? payload)
     {
-        var endpoint = TestEndpointConstants.StorageBridgeS3SqlImportRoot;
+        var endpoint = TestEndpointConstants.S3SqlImportRoot;
         var client = apiContainerFixture.CreateBasicClient();
 
         return await client.PostAsync(endpoint, payload, TestContext.Current.CancellationToken);

@@ -31,6 +31,6 @@ public class LocationQueryBuilder
             parameters.Add($"lastModifiedDate={HttpUtility.UrlEncode(_lastModifiedDate.Value.ToString("yyyy-MM-dd"))}");
 
         var qs = string.Join("&", parameters);
-        return $"{TestBovineEndpointConstants.ApiBovineLocationRoot}?{qs}";
+        return $"{TestBovineEndpointConstants.BovineLocationRoot}?{qs}";
     }
 }

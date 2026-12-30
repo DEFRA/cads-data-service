@@ -1,7 +1,7 @@
 using Cads.Cds.MiBff.Application.Reports.Authorisation;
-using Cads.Cds.MiBff.Controllers.Authorisation.Handlers;
-using Cads.Cds.MiBff.Controllers.Authorisation.Requirements;
-using Cads.Cds.MiBff.Testing.Support.Constants;
+using Cads.Cds.MiBff.Authorisation.Handlers;
+using Cads.Cds.MiBff.Authorisation.Requirements;
+using Cads.Cds.MiBff.Testing.Support.Constants.Reports;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Moq;

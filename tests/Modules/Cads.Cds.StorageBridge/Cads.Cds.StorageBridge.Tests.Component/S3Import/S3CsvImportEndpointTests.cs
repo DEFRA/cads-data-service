@@ -4,7 +4,7 @@ using Cads.Cds.BuildingBlocks.Testing.Support.Constants;
 using Cads.Cds.BuildingBlocks.Testing.Support.Payloads;
 using Cads.Cds.BuildingBlocks.Testing.Support.ProblemDetails;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Http;
-using Cads.Cds.StorageBridge.Controllers.Requests;
+using Cads.Cds.StorageBridge.Import.Requests;
 using Cads.Cds.StorageBridge.Testing.Support.Constants;
 using Cads.Cds.StorageBridge.Tests.Component.TestFixtures;
 using FluentAssertions;
@@ -18,7 +18,7 @@ public class S3CsvImportEndpointTests(StorageBridgeTestFixture testFixture) : IC
 {
     private readonly StorageBridgeTestFixture _testFixture = testFixture;
 
-    private const string Endpoint = TestEndpointConstants.StorageBridgeS3CsvImportRoot;
+    private const string Endpoint = TestEndpointConstants.S3CsvImportRoot;
 
     [Fact]
     public async Task GivenInvalidFileImportId_WhenS3CsvImportRequested_ShouldReturnBadRequest()

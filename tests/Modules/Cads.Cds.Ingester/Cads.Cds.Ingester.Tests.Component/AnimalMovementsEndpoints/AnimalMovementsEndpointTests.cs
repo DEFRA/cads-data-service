@@ -20,7 +20,7 @@ public class AnimalMovementsEndpointTests(IngesterTestFixture testFixture) : ICl
         // Arrange
         var nation = Nation.Wales;
         var model = _fixture.Build<Controllers.AnimalMovements.v1.AnimalMovementMessage>().Create();
-        var endpoint = string.Format(TestEndpointConstants.AnimalMovementIngestionEndpointV1, nation);
+        var endpoint = string.Format(TestEndpointConstants.NationAnimalMovementEndpointV1, nation);
 
         // Act
         var result = await testFixture.HttpClient.PostAsync(endpoint,
@@ -42,7 +42,7 @@ public class AnimalMovementsEndpointTests(IngesterTestFixture testFixture) : ICl
         // Arrange
         var nation = Nation.Wales;
         var model = _fixture.Build<Controllers.AnimalMovements.v2.EventMessage>().Create();
-        var endpoint = string.Format(TestEndpointConstants.AnimalMovementIngestionEndpointV2, nation);
+        var endpoint = string.Format(TestEndpointConstants.NationAnimalMovementEndpointV2, nation);
 
         // Act
         var result = await testFixture.HttpClient.PostAsync(endpoint,
@@ -64,7 +64,7 @@ public class AnimalMovementsEndpointTests(IngesterTestFixture testFixture) : ICl
     {
         // Arrange
         var nation = Nation.Wales;
-        var endpoint = string.Format(TestEndpointConstants.AnimalMovementIngestionEndpointV2, nation);
+        var endpoint = string.Format(TestEndpointConstants.NationAnimalMovementEndpointV2, nation);
         using var content = new StringContent(
             "{ invalid json }",
             Encoding.UTF8,
@@ -85,7 +85,7 @@ public class AnimalMovementsEndpointTests(IngesterTestFixture testFixture) : ICl
     {
         // Arrange
         var nation = Nation.Wales;
-        var endpoint = string.Format(TestEndpointConstants.AnimalMovementIngestionEndpointV2, nation);
+        var endpoint = string.Format(TestEndpointConstants.NationAnimalMovementEndpointV2, nation);
         using var content = new StringContent(
             string.Empty,
             Encoding.UTF8,
@@ -106,7 +106,7 @@ public class AnimalMovementsEndpointTests(IngesterTestFixture testFixture) : ICl
     {
         // Arrange
         var nation = Nation.Wales;
-        var endpoint = string.Format(TestEndpointConstants.AnimalMovementIngestionEndpointV2, nation);
+        var endpoint = string.Format(TestEndpointConstants.NationAnimalMovementEndpointV2, nation);
         using var content = new StringContent(
             "{}",
             Encoding.UTF8,
