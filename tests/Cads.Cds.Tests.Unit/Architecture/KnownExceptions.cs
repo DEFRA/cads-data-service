@@ -21,7 +21,6 @@ public static class KnownExceptions
             "Cads.Cds.BuildingBlocks.Core -> Cads.Cds.ApiSurface"
         ],
         // inner-layer-usings: an inner layer file has a using for an outer layer namespace.
-        // Why: the import business rules and FileImport use API import types; IStorageService uses shared Infrastructure types.
         // Fix: move the type to the layer that owns it, or define the interface in the inner layer. Deleting the entry follows.
         [ArchitectureRules.InnerLayerUsings] =
         [
@@ -29,8 +28,7 @@ public static class KnownExceptions
             "Cads.Cds.BuildingBlocks.Core/Domain/Imports/BusinessRules/MarkFailedRule.cs",
             "Cads.Cds.BuildingBlocks.Core/Domain/Imports/BusinessRules/MarkSplitRule.cs",
             "Cads.Cds.BuildingBlocks.Core/Domain/Imports/BusinessRules/MarkTransferredRule.cs",
-            "Cads.Cds.BuildingBlocks.Core/Domain/Imports/FileImport.cs",
-            "Cads.Cds.StorageBridge.Application/S3Import/Services/IStorageService.cs"
+            "Cads.Cds.BuildingBlocks.Core/Domain/Imports/FileImport.cs"
         ],
         // thin-endpoints: an endpoint file refers to a data access type.
         // Why: the registration code passes DbContext types as generic arguments. It does not query data itself.
@@ -59,10 +57,10 @@ public static class KnownExceptions
             "Cads.Cds.MiBff.Core:IInspectionService",
             "Cads.Cds.MiBff.Core:IMovementService",
             "Cads.Cds.MiBff.Core:IZoneService",
-            "Cads.Cds.StorageBridge.Application:IStorageService",
             "Cads.Cds.StorageBridge.Infrastructure:S3Utils",
             "Cads.Cds.StorageBridge.Infrastructure:StorageManager",
             "Cads.Cds.StorageBridge.Infrastructure:StorageService",
+            "Cads.Cds.StorageBridge.Infrastructure:IStorageService",
             "Cads.Cds.SystemAdmin.Infrastructure:ScenarioFactory"
         ],
         // shared-name-clashes: a module type has the same name as a shared BuildingBlocks type.
@@ -102,8 +100,7 @@ public static class KnownExceptions
             "Cads.Cds.BuildingBlocks.Core.Domain.Imports.BusinessRules.MarkFailedRule",
             "Cads.Cds.BuildingBlocks.Core.Domain.Imports.BusinessRules.MarkSplitRule",
             "Cads.Cds.BuildingBlocks.Core.Domain.Imports.BusinessRules.MarkTransferredRule",
-            "Cads.Cds.BuildingBlocks.Core.Domain.Imports.FileImport",
-            "Cads.Cds.StorageBridge.Application.S3Import.Services.IStorageService"
+            "Cads.Cds.BuildingBlocks.Core.Domain.Imports.FileImport"
         ],
         // query-names: a class implementing IQuery has a name that does not end in "Query".
         // Fix: rename it (GetAnimalsOnHolding becomes GetAnimalsOnHoldingQuery) and its handler, then delete the entry.
