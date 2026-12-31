@@ -3,7 +3,7 @@ using Cads.Cds.BuildingBlocks.Infrastructure.Encryption;
 using Cads.Cds.BuildingBlocks.Infrastructure.Encryption.Providers;
 using Cads.Cds.BuildingBlocks.Testing.Support.TestFixtures.Containers;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Encryption;
-using Cads.Cds.StorageBridge.Endpoints.Responses;
+using Cads.Cds.StorageBridge.Storage.Responses;
 using Cads.Cds.StorageBridge.Testing.Support.Constants;
 using Cads.Cds.StorageBridge.Testing.Support.Factories.Authorization;
 using FluentAssertions;
@@ -16,7 +16,7 @@ namespace Cads.Cds.StorageBridge.Tests.Integration.StorageManagement;
 [Collection("StorageBridgeIntegration"), Trait("Dependence", "testcontainers")]
 public class StorageManagementEndpointTests(ApiContainerFixture apiContainerFixture)
 {
-    private const string BucketsEndpoint = TestEndpointConstants.StorageBridgeStorageManagementRoot + "/buckets";
+    private const string BucketsEndpoint = TestEndpointConstants.StorageManagementRoot + "/buckets";
 
     [Fact]
     public async Task GivenValidRoleAndScope_WhenBucketsListed_ShouldReturnConfiguredBuckets()

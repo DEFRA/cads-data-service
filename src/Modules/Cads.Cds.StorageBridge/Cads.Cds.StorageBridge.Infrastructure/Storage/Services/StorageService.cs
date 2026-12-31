@@ -1,7 +1,7 @@
 using Amazon.S3;
 using Amazon.S3.Model;
 using Cads.Cds.BuildingBlocks.Infrastructure.Storage.Abstractions;
-using Cads.Cds.StorageBridge.Application.S3Import.Services;
+using Cads.Cds.StorageBridge.Infrastructure.S3Import.Abstractions;
 
 namespace Cads.Cds.StorageBridge.Infrastructure.Storage.Services;
 

@@ -3,8 +3,6 @@ using Cads.Cds.MiBff.Core.DTOs.Reports;
 
 namespace Cads.Cds.MiBff.Application.Queries.Reports;
 
-public class GetUserReportPermissionsQuery : IQuery<UserReportPermissionsDto>
+public record GetUserReportPermissionsQuery(string ExternalSubject, string ReportKey) : IQuery<UserReportPermissionsDto>
 {
-    public required string ExternalSubject { get; set; }
-    public required string ReportKey { get; set; }
 }

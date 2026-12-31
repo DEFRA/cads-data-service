@@ -2,7 +2,7 @@ using Amazon.S3.Model;
 using Cads.Cds.BuildingBlocks.Testing.Support.Payloads;
 using Cads.Cds.BuildingBlocks.Testing.Support.ProblemDetails;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Http;
-using Cads.Cds.StorageBridge.Controllers.Requests;
+using Cads.Cds.StorageBridge.Import.Requests;
 using Cads.Cds.StorageBridge.Testing.Support.Constants;
 using Cads.Cds.StorageBridge.Tests.Component.TestFixtures;
 using FluentAssertions;
@@ -16,7 +16,7 @@ public class S3SqlImportEndpointTests(StorageBridgeTestFixture testFixture) : IC
 {
     private readonly StorageBridgeTestFixture _testFixture = testFixture;
 
-    private const string Endpoint = TestEndpointConstants.StorageBridgeS3SqlImportRoot;
+    private const string Endpoint = TestEndpointConstants.S3SqlImportRoot;
 
     [Fact]
     public async Task GivenInvalidRequest_WhenS3ImportRequested_ShouldReturnBadRequest()

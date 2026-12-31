@@ -1,4 +1,4 @@
-using Cads.Cds.Api.Testing.Support.Constants;
+using Cads.Cds.Api.Testing.Support.Constants.Bovine;
 using System.Web;
 
 namespace Cads.Cds.Api.Testing.Support.Utilities.Locations;
@@ -31,6 +31,6 @@ public class LocationQueryBuilder
             parameters.Add($"lastModifiedDate={HttpUtility.UrlEncode(_lastModifiedDate.Value.ToString("yyyy-MM-dd"))}");
 
         var qs = string.Join("&", parameters);
-        return $"{TestEndpointConstants.ApiLocationRoot}?{qs}";
+        return $"{TestBovineEndpointConstants.BovineLocationRoot}?{qs}";
     }
 }

@@ -1,9 +1,9 @@
 using Cads.Cds.BuildingBlocks.Infrastructure.Setup;
 using Cads.Cds.MiBff.Application.Setup;
+using Cads.Cds.MiBff.Authorisation.Setup;
 using Cads.Cds.MiBff.Core.Configuration;
-using Cads.Cds.MiBff.Controllers;
-using Cads.Cds.MiBff.Controllers.Authorisation.Setup;
 using Cads.Cds.MiBff.Infrastructure.Setup;
+using Cads.Cds.MiBff.Reports.Conventions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;

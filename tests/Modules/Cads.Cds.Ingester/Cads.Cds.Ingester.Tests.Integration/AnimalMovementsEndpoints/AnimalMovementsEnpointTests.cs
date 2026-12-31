@@ -22,7 +22,7 @@ public class AnimalMovementsEnpointTests(ApiContainerFixture apiContainerFixture
     public async Task GivenValidAnimalMovements_WhenPostingToEndpointV1_ShouldSucceed()
     {
         var nation = Nation.Wales;
-        var endpoint = string.Format(TestEndpointConstants.AnimalMovementIngestionEndpointV1, nation);
+        var endpoint = string.Format(TestEndpointConstants.NationAnimalMovementEndpointV1, nation);
         var client = apiContainerFixture.CreateBasicClient();
 
         var model = _fixture.Build<Controllers.AnimalMovements.v1.AnimalMovementMessage>().Create();
@@ -47,7 +47,7 @@ public class AnimalMovementsEnpointTests(ApiContainerFixture apiContainerFixture
     public async Task GivenValidAnimalMovements_WhenPostingToEndpointV2_ShouldSucceed()
     {
         var nation = Nation.Wales;
-        var endpoint = string.Format(TestEndpointConstants.AnimalMovementIngestionEndpointV2, nation);
+        var endpoint = string.Format(TestEndpointConstants.NationAnimalMovementEndpointV2, nation);
         var client = apiContainerFixture.CreateBasicClient();
 
         var model = _fixture.Build<Controllers.AnimalMovements.v2.EventMessage>().Create();
@@ -73,7 +73,7 @@ public class AnimalMovementsEnpointTests(ApiContainerFixture apiContainerFixture
     {
         var nation = Nation.Wales;
         var endpoint = string.Format(
-            TestEndpointConstants.AnimalMovementIngestionEndpointV1,
+            TestEndpointConstants.NationAnimalMovementEndpointV1,
             nation);
 
         var client = apiContainerFixture.CreateBasicClient();
@@ -105,7 +105,7 @@ public class AnimalMovementsEnpointTests(ApiContainerFixture apiContainerFixture
     {
         var nation = Nation.Wales;
         var endpoint = string.Format(
-            TestEndpointConstants.AnimalMovementIngestionEndpointV2,
+            TestEndpointConstants.NationAnimalMovementEndpointV2,
             nation);
 
         var client = apiContainerFixture.CreateBasicClient();

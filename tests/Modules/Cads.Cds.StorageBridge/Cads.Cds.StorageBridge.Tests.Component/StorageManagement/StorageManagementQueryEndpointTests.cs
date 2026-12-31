@@ -7,8 +7,8 @@ using Cads.Cds.BuildingBlocks.Testing.Support.Constants;
 using Cads.Cds.BuildingBlocks.Testing.Support.Payloads;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Authorization;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Encryption;
-using Cads.Cds.StorageBridge.Endpoints.Responses;
 using Cads.Cds.StorageBridge.Infrastructure.Storage.Crypto;
+using Cads.Cds.StorageBridge.Storage.Responses;
 using Cads.Cds.StorageBridge.Testing.Support.Constants;
 using Cads.Cds.StorageBridge.Tests.Component.TestFixtures;
 using FluentAssertions;
@@ -21,7 +21,7 @@ namespace Cads.Cds.StorageBridge.Tests.Component.StorageManagement;
 
 public class StorageManagementQueryEndpointTests : IClassFixture<StorageManagementTestFixture>
 {
-    private const string Endpoint = TestEndpointConstants.StorageBridgeStorageManagementRoot;
+    private const string Endpoint = TestEndpointConstants.StorageManagementRoot;
 
     private readonly StorageManagementTestFixture _testFixture;
 

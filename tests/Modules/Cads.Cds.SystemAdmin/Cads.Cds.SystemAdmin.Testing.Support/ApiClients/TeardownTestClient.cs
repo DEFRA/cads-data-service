@@ -12,7 +12,7 @@ public static class TeardownTestClient
         CancellationToken cancellationToken)
     {
         return await client.PostAsJsonAsync(
-            TestEndpointConstants.TeardownEndpoint,
+            TestEndpointConstants.SystemAdminTeardownEndpoint,
             new TeardownRequest(groupKey),
             cancellationToken);
     }

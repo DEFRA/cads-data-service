@@ -1,6 +1,6 @@
 using AutoFixture;
 using Cads.Cds.Api.Core.Domain.Entities.Holdings;
-using Cads.Cds.Api.Testing.Support.Constants;
+using Cads.Cds.Api.Testing.Support.Constants.Bovine.Data;
 using Cads.Cds.Api.Testing.Support.Specimens.Builders;
 
 namespace Cads.Cds.Api.Testing.Support.Specimens.Factories;

@@ -1,7 +1,8 @@
 using AutoFixture;
 using Cads.Cds.BuildingBlocks.Testing.Support.Constants;
 using Cads.Cds.MiBff.Core.Domain.Entities;
-using Cads.Cds.MiBff.Testing.Support.Constants;
+using Cads.Cds.MiBff.Testing.Support.Constants.Permissions;
+using Cads.Cds.MiBff.Testing.Support.Constants.Reports;
 using Cads.Cds.MiBff.Testing.Support.Data;
 using Cads.Cds.MiBff.Testing.Support.SpecimenBuilders;
 

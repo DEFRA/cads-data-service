@@ -97,7 +97,7 @@ public static class WebApplicationExtensions
         {
             _ = app.MapScalarApiReference(options =>
             {
-                options.Title = "CADS CDS Documentation";
+                options.Title = "CADS API Documentation";
                 options.Theme = ScalarTheme.Default;
 
                 var apiVersionDescriptions = app.DescribeApiVersions();

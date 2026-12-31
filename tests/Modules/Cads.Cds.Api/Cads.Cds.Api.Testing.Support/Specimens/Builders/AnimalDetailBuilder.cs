@@ -1,6 +1,6 @@
 using AutoFixture.Kernel;
 using Cads.Cds.Api.Core.Domain.Entities.Animals;
-using Cads.Cds.Api.Testing.Support.Constants;
+using Cads.Cds.Api.Testing.Support.Constants.Bovine.Data;
 
 namespace Cads.Cds.Api.Testing.Support.Specimens.Builders;
 
@@ -45,9 +45,9 @@ public class AnimalDetailBuilder(IEnumerable<AnimalDetailSpec> specs) : ISpecime
             State = spec.IsDead ? "Dead" : "Alive",
             RestrictionStatus = spec.IsDead ? "Unrestricted" : "Restricted",
 
-            GeneticDamIdentifier = spec.HasParents ? TestBovineConstants.KnownDamIdentifier : null,
+            GeneticDamIdentifier = spec.HasParents ? TestAnimalConstants.KnownDamIdentifier : null,
             GeneticDamSchema = spec.HasParents ? EarTagSchema : null,
-            SireIdentifier = spec.HasParents ? TestBovineConstants.KnownSireIdentifier : null,
+            SireIdentifier = spec.HasParents ? TestAnimalConstants.KnownSireIdentifier : null,
             SireSchema = spec.HasParents ? EarTagSchema : null
         };
     }

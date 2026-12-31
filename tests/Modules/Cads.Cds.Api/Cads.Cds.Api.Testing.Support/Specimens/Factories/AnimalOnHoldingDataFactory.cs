@@ -1,6 +1,6 @@
 using AutoFixture;
 using Cads.Cds.Api.Core.Domain.Entities.Animals;
-using Cads.Cds.Api.Testing.Support.Constants;
+using Cads.Cds.Api.Testing.Support.Constants.Bovine.Data;
 using Cads.Cds.Api.Testing.Support.Specimens.Builders;
 
 namespace Cads.Cds.Api.Testing.Support.Specimens.Factories;
@@ -11,12 +11,12 @@ public class AnimalOnHoldingDataFactory
     {
         var animals = new List<AnimalOnHolding>();
 
-        animals.AddRange(Create(TestBovineConstants.KnownCph, "Oakfield Farm",
-            TestBovineConstants.KnownCphAnimalCount, idOffset: 0));
+        animals.AddRange(Create(TestAnimalConstants.KnownCph, "Oakfield Farm",
+            TestAnimalConstants.KnownCphAnimalCount, idOffset: 0));
 
         // A second holding proves the CPH filter isolates results
-        animals.AddRange(Create(TestBovineConstants.OtherCph, "Elm Farm",
-            TestBovineConstants.OtherCphAnimalCount, idOffset: 1000));
+        animals.AddRange(Create(TestAnimalConstants.OtherCph, "Elm Farm",
+            TestAnimalConstants.OtherCphAnimalCount, idOffset: 1000));
 
         return animals;
     }

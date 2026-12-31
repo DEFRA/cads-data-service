@@ -10,8 +10,8 @@ using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Encryption;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Http;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Logging;
 using Cads.Cds.BuildingBlocks.Testing.Support.Utilities.Postgres;
-using Cads.Cds.StorageBridge.Controllers.Requests;
-using Cads.Cds.StorageBridge.Controllers.Responses;
+using Cads.Cds.StorageBridge.Import.Requests;
+using Cads.Cds.StorageBridge.Import.Responses;
 using Cads.Cds.StorageBridge.Infrastructure.S3Import.Factories;
 using Cads.Cds.StorageBridge.Testing.Support.BulkLoad.Utilities;
 using Cads.Cds.StorageBridge.Testing.Support.Constants;
@@ -206,7 +206,7 @@ public class S3CsvImportEndpointTests
 
     private async Task<HttpResponseMessage> ExecuteTest(StringContent? payload)
     {
-        var endpoint = TestEndpointConstants.StorageBridgeS3CsvImportRoot;
+        var endpoint = TestEndpointConstants.S3CsvImportRoot;
         var client = _apiContainerFixture.CreateBasicClient();
 
         return await client.PostAsync(endpoint, payload, TestContext.Current.CancellationToken);

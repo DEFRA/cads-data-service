@@ -1,5 +1,5 @@
-using Cads.Cds.MiBff.Controllers.Authorisation.Handlers;
-using Cads.Cds.MiBff.Controllers.Authorisation.Requirements;
+using Cads.Cds.MiBff.Authorisation.Handlers;
+using Cads.Cds.MiBff.Authorisation.Requirements;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;

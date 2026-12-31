@@ -22,8 +22,6 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "ApiSurface", "ApiSurface", 
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Modules", "Modules", "{481F5B16-EDB9-47E7-9B4E-947DB7368D2D}"
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Database", "Database", "{6B53A7D9-D849-4927-A909-3598B22393E7}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cads.Cds.BuildingBlocks.Infrastructure", "src\BuildingBlocks\Cads.Cds.BuildingBlocks.Infrastructure\Cads.Cds.BuildingBlocks.Infrastructure.csproj", "{8CBA5F98-4EDB-420D-8076-19DEC965995A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cads.Cds.BuildingBlocks.Application", "src\BuildingBlocks\Cads.Cds.BuildingBlocks.Application\Cads.Cds.BuildingBlocks.Application.csproj", "{7D2EB646-31EC-4BA6-93FE-842F395B24D8}"
@@ -31,12 +29,6 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cads.Cds.BuildingBlocks.Core", "src\BuildingBlocks\Cads.Cds.BuildingBlocks.Core\Cads.Cds.BuildingBlocks.Core.csproj", "{B9910A85-D19F-4601-956D-77DD1362C6AD}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cads.Cds.ApiSurface", "src\ApiSurface\Cads.Cds.ApiSurface\Cads.Cds.ApiSurface.csproj", "{8000BDCE-4B56-4001-88C5-9D286A33A7D1}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Liquibase", "Liquibase", "{1305C9CF-1581-4CB9-9560-506EEE69E5AC}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Scripts", "Scripts", "{A394CA16-174C-45F9-9D97-DEE0B2EAF883}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "SeedData", "SeedData", "{B4787C66-A684-4190-A025-3B29592EFB68}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cads.Cds.BuildingBlocks.Infrastructure.Tests.Unit", "tests\BuildingBlocks\Cads.Cds.BuildingBlocks.Infrastructure.Tests.Unit\Cads.Cds.BuildingBlocks.Infrastructure.Tests.Unit.csproj", "{3A8E7C3E-583B-48C4-8F42-61512DBA2C3D}"
 EndProject
@@ -173,8 +165,6 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cads.Cds.SystemAdmin.Infrastructure.Tests.Unit", "tests\Modules\Cads.Cds.SystemAdmin\Cads.Cds.SystemAdmin.Infrastructure.Tests.Unit\Cads.Cds.SystemAdmin.Infrastructure.Tests.Unit.csproj", "{1FC851BA-BA4D-4BA4-9E9A-A4AF34C3EBE2}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cads.Cds.SystemAdmin.Tests.Integration", "tests\Modules\Cads.Cds.SystemAdmin\Cads.Cds.SystemAdmin.Tests.Integration\Cads.Cds.SystemAdmin.Tests.Integration.csproj", "{720579A8-2ECF-4BF9-B173-BD33854AD301}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Cads.Cds.StorageBridge.Tests.Unit", "tests\Modules\Cads.Cds.StorageBridge\Cads.Cds.StorageBridge.Tests.Unit\Cads.Cds.StorageBridge.Tests.Unit.csproj", "{2B2160F5-D776-4C2E-8F16-66698BE4C851}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -430,10 +420,6 @@ Global
 		{720579A8-2ECF-4BF9-B173-BD33854AD301}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{720579A8-2ECF-4BF9-B173-BD33854AD301}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{720579A8-2ECF-4BF9-B173-BD33854AD301}.Release|Any CPU.Build.0 = Release|Any CPU
-		{2B2160F5-D776-4C2E-8F16-66698BE4C851}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{2B2160F5-D776-4C2E-8F16-66698BE4C851}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{2B2160F5-D776-4C2E-8F16-66698BE4C851}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{2B2160F5-D776-4C2E-8F16-66698BE4C851}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -444,9 +430,6 @@ Global
 		{7D2EB646-31EC-4BA6-93FE-842F395B24D8} = {CB4B4DB9-67F8-43AF-A9BA-9EC31AFA7928}
 		{B9910A85-D19F-4601-956D-77DD1362C6AD} = {CB4B4DB9-67F8-43AF-A9BA-9EC31AFA7928}
 		{8000BDCE-4B56-4001-88C5-9D286A33A7D1} = {B6A57C46-257C-490A-B606-A6A99A012CBC}
-		{1305C9CF-1581-4CB9-9560-506EEE69E5AC} = {6B53A7D9-D849-4927-A909-3598B22393E7}
-		{A394CA16-174C-45F9-9D97-DEE0B2EAF883} = {6B53A7D9-D849-4927-A909-3598B22393E7}
-		{B4787C66-A684-4190-A025-3B29592EFB68} = {6B53A7D9-D849-4927-A909-3598B22393E7}
 		{3A8E7C3E-583B-48C4-8F42-61512DBA2C3D} = {25B30CCA-FEDB-4D47-920E-E3240ED184A4}
 		{46476C8C-6FCB-4D44-8B66-E7A4EBEDE873} = {25B30CCA-FEDB-4D47-920E-E3240ED184A4}
 		{63ED5E30-F408-45CB-BDCB-3C8DFE201AA0} = {25B30CCA-FEDB-4D47-920E-E3240ED184A4}
@@ -514,7 +497,6 @@ Global
 		{B146B068-18C1-4422-9F37-AB6F06DAB39A} = {6E193754-A60A-43BD-93F5-3D727E77F911}
 		{1FC851BA-BA4D-4BA4-9E9A-A4AF34C3EBE2} = {6E193754-A60A-43BD-93F5-3D727E77F911}
 		{720579A8-2ECF-4BF9-B173-BD33854AD301} = {6E193754-A60A-43BD-93F5-3D727E77F911}
-		{2B2160F5-D776-4C2E-8F16-66698BE4C851} = {F584A886-B4C8-41B5-8721-6954A2A38EFB}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {763A7DEB-4335-4DB0-9695-9D98D867F687}

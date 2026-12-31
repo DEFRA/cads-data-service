@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Cads.Cds.ApiSurface.Dtos.Imports;
 using Cads.Cds.BuildingBlocks.Application;
+using Cads.Cds.BuildingBlocks.Application.Attributes;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
 using Cads.Cds.SystemAdmin.Application.Imports.Commands.BatchUpdateFileImport;
 using Cads.Cds.SystemAdmin.Application.Imports.Commands.CreateFileImport;
@@ -19,17 +20,18 @@ using Microsoft.AspNetCore.Mvc;
 namespace Cads.Cds.SystemAdmin.Controllers;
 
 [ApiController]
+[InternalApi]
 [ApiVersion("1.0")]
 [Authorize(Policy = AuthenticationConstants.DefaultPolicy)]
-[Route("api/v{version:apiVersion}/systemadmin/[controller]")]
+[Route("api/v{version:apiVersion}/cads/systemadmin/[controller]")]
 public class FileImportsController(IRequestExecutor executor) : ControllerBase
 {
     /// <summary>
     /// Used to check if a file has already been seen.
     /// </summary>
-    /// <param name="fileName"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="fileName">The file name associated with the File Import record.</param>
+    /// <param name="cancellationToken">A single <see cref="CancellationToken"/></param>
+    /// <returns>A single <see cref="FileImportDto"/></returns>
     [HttpGet("search")]
     [ProducesResponseType(typeof(FileImportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -46,11 +48,11 @@ public class FileImportsController(IRequestExecutor executor) : ControllerBase
     }
 
     /// <summary>
-    /// Retrieves a FileImport record by its ID.
+    /// Retrieves a FileImport record by its Id.
     /// </summary>
-    /// <param name="id"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="id">The Id for the File Import record.</param>
+    /// <param name="cancellationToken">A single <see cref="CancellationToken"/></param>
+    /// <returns>A single <see cref="FileImportDto"/></returns>
     [HttpGet("{id:long}")]
     [ProducesResponseType(typeof(FileImportDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -67,11 +69,11 @@ public class FileImportsController(IRequestExecutor executor) : ControllerBase
     }
 
     /// <summary>
-    /// retrieves a FileImport record by its ID, along with its group siblings if they exist.
+    /// Retrieves a FileImport record by its Id, along with its group siblings if they exist.
     /// </summary>
-    /// <param name="id"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="id">The Id for the File Import record.</param>
+    /// <param name="cancellationToken">A single <see cref="CancellationToken"/></param>
+    /// <returns>A list of <see cref="FileImportDto"/> items</returns>
     [HttpGet("{id:long}/group")]
     [ProducesResponseType(typeof(IEnumerable<FileImportDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -90,12 +92,12 @@ public class FileImportsController(IRequestExecutor executor) : ControllerBase
     /// <summary>
     /// Retrieves a list of FileImport records based on the provided filters.
     /// </summary>
-    /// <param name="fileName"></param>
-    /// <param name="groupKey"></param>
-    /// <param name="fileImportStatus"></param>
-    /// <param name="fileProcessingStatus"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="fileName">A single file name value.</param>
+    /// <param name="groupKey">A single group key value.</param>
+    /// <param name="fileImportStatus">A single file import status value.</param>
+    /// <param name="fileProcessingStatus">A single file processing status value.</param>
+    /// <param name="cancellationToken">A single <see cref="CancellationToken"/></param>
+    /// <returns>A list of <see cref="FileImportDto"/> items</returns>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<FileImportDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -122,9 +124,9 @@ public class FileImportsController(IRequestExecutor executor) : ControllerBase
     /// Creates a new FileImport record (Pending → Importing).
     /// Used when a new file is detected.
     /// </summary>
-    /// <param name="request"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="request">A single <see cref="CreateFileImportRequest"/></param>
+    /// <param name="cancellationToken">A single <see cref="CancellationToken"/></param>
+    /// <returns>A single <see cref="FileImportDto"/></returns>
     [HttpPost]
     [ProducesResponseType(typeof(FileImportDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -149,11 +151,12 @@ public class FileImportsController(IRequestExecutor executor) : ControllerBase
     /// Updates a new FileImport record
     /// Used to update the total row values.
     /// </summary>
-    /// <param name="request"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="id">The Id for the File Import record.</param>
+    /// <param name="request">A single <see cref="UpdateFileImportRequest"/></param>
+    /// <param name="cancellationToken">A single <see cref="CancellationToken"/></param>
+    /// <returns>A <see cref="NoContentResult"/> result</returns>
     [HttpPut("{id:long}")]
-    [ProducesResponseType(typeof(object), StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(NoContentResult), StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -183,11 +186,11 @@ public class FileImportsController(IRequestExecutor executor) : ControllerBase
     /// Updates a group of FileImport records
     /// Used to update the total row values.
     /// </summary>
-    /// <param name="request"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="request">A single <see cref="BatchUpdateFileImportRequest"/></param>
+    /// <param name="cancellationToken">A single <see cref="CancellationToken"/></param>
+    /// <returns>A <see cref="NoContentResult"/> result</returns>
     [HttpPut("batch")]
-    [ProducesResponseType(typeof(object), StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(NoContentResult), StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -212,12 +215,12 @@ public class FileImportsController(IRequestExecutor executor) : ControllerBase
     /// Marks the import workflow as failed with the reason provided.
     /// Used if the S3 ingest (or splitting) fails.
     /// </summary>
-    /// <param name="id"></param>
-    /// <param name="reason"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="id">The Id for the File Import record.</param>
+    /// <param name="reason">A single <see cref="string"/> reason value.</param>
+    /// <param name="cancellationToken">A single <see cref="CancellationToken"/></param>
+    /// <returns>A <see cref="NoContentResult"/> result</returns>
     [HttpPost("{id:long}/failed")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(NoContentResult), StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -234,11 +237,11 @@ public class FileImportsController(IRequestExecutor executor) : ControllerBase
     /// Resets the import to Pending for replay.
     /// Used when retrying a previously failed file.
     /// </summary>
-    /// <param name="id"></param>
-    /// <param name="cancellationToken"></param>
-    /// <returns></returns>
+    /// <param name="id">The Id for the File Import record.</param>
+    /// <param name="cancellationToken">A single <see cref="CancellationToken"/></param>
+    /// <returns>A <see cref="NoContentResult"/> result</returns>
     [HttpPost("{id:long}/reset")]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(NoContentResult), StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

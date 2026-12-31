@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using Cads.Cds.Api.Application;
+using Cads.Cds.BuildingBlocks.Application.Attributes;
 using Cads.Cds.BuildingBlocks.Application.Behaviors;
 using Cads.Cds.BuildingBlocks.Application.Identity;
 using Cads.Cds.BuildingBlocks.Infrastructure.Authentication.Configuration;
@@ -63,6 +64,13 @@ public static class ServiceCollectionExtensions
         })
         .AddOpenApi(options =>
         {
+            var showInternal = configuration.GetValue("OpenApi:SetInternalAsVisible", false);
+            var existing = options.Document.ShouldInclude;
+
+            options.Document.ShouldInclude = d =>
+                existing(d) &&
+                    (showInternal || !d.ActionDescriptor.EndpointMetadata.OfType<InternalApiAttribute>().Any());
+
             options.Document.AddDocumentTransformer((document, context, cancellationToken) =>
             {
                 document.Components ??= new OpenApiComponents();
